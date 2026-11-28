@@ -11,6 +11,7 @@ docs/architektur/         Architekturdiagramm (HTML zum Öffnen im Browser, JSON
 docs/servicevertrag.md    REST-Pfade, Nachrichten und Variablen zwischen Prozessen und Services
 services/                 Microservices (Quarkus: REST + JPA), je ein eigenständiges Projekt
 webapp/                   Web-App für Kandidaten (Formular + Backend, Quarkus, Port 8085)
+integration/ki-adapter/   Integrationsschicht: CV-Analyse mit OpenAI über langchain4j (Quarkus, Port 8090)
 docker-compose.yml        Process Engine CIB seven
 ```
 
@@ -38,31 +39,43 @@ Jeder Service läuft in einem eigenen Prozess, hat eine eigene Datenbank und wir
    ```
    Aus CIB seven heraus sind die Services unter `http://host.docker.internal:<Port>` erreichbar.
 5. Web-App starten: `cd webapp` und dann `mvnw quarkus:dev`. Danach http://localhost:8085 öffnen.
-6. Den Prozessverlauf im Cockpit ansehen: http://localhost:8080 (Login `demo` / `demo`).
+6. Für die CV-Analyse den KI-Adapter starten: `cd integration/ki-adapter`, `.env.example` nach `.env` kopieren und
+   den OpenAI-API-Key eintragen, dann `mvnw quarkus:dev`.
+7. Den Prozessverlauf im Cockpit ansehen: http://localhost:8080/camunda/app/cockpit/ (Login `demo` / `demo`).
 
-Für den aktuellen Stand (Start bis „Skills empfangen“) reichen CIB seven, der `kandidaten-service` und die `webapp`.
+Für den aktuellen Stand (Start bis „Skills empfangen“ bzw. bis „Skills normalisieren“ mit CV) reichen CIB seven,
+der `kandidaten-service`, die `webapp` und für CVs der `ki-adapter`.
 
 ## Ablauf Prozessstart
 
 ```
-Browser (Formular auf http://localhost:8085)
-  │ 1. POST /resources/anfrage {name, email, berufserfahrungJahre}
+Browser (Formular auf http://localhost:8085, CV als PDF optional)
+  │ 1. POST /resources/anfrage (multipart/form-data)
   ▼
 Web-App :8085
   │ 2. POST http://localhost:8081/resources/kandidaten          → Kandidat anlegen, id zurück
-  │ 3. POST http://localhost:8080/engine-rest/message           → Startnachricht "SkillProfilerstellungAngefordert"
+  │ 3. POST http://localhost:8081/resources/kandidaten/<id>/cv  → nur mit CV: PDF speichern, setzt cvDokumentUrl
+  │ 4. POST http://localhost:8080/engine-rest/message           → Startnachricht "SkillProfilerstellungAngefordert"
   │                                                               Business Key "kandidat-<id>", Variable kandidatId
   ▼
 CIB seven :8080 – 01 Karriereplanung
-  │ 4. Service-Aufgabe "Kandidatendaten laden" (HTTP-Connector)
+  │ 5. Service-Aufgabe "Kandidatendaten laden" (HTTP-Connector)
   │      GET http://host.docker.internal:8081/resources/kandidaten/<id>
   │      End-Listener setzt berufserfahrungJahre, cvVorhanden, cvDokumentUrl
-  │ 5. Aufrufaktivität → 02 Skill-Profilerstellung (Call by Value, Business Key wird weitergegeben)
-  │ 6. "CV vorhanden?" → Nein → Sende-Aufgabe "Skills beim Kandidaten abfragen"
-  │      POST http://host.docker.internal:8081/resources/kandidaten/<id>/nachrichten/skillabfrage
-  │ 7. Token wartet an der Empfangsaufgabe "Skills empfangen"
+  │ 6. Aufrufaktivität → 02 Skill-Profilerstellung (Call by Value, Business Key wird weitergegeben)
   ▼
-Web-App: "Nachrichten an mich" → GET /resources/anfrage/<id>/nachrichten → Kandidaten-Service
+02 "CV vorhanden?"
+  ├─ Nein → "Skills beim Kandidaten abfragen"
+  │           POST http://host.docker.internal:8081/resources/kandidaten/<id>/nachrichten/skillabfrage
+  │         → Token wartet an "Skills empfangen"
+  │
+  └─ Ja  → "Analyseanfrage senden" (grün, Integrationsübergang)
+             POST http://host.docker.internal:8090/resources/analyseanfragen {processInstanceId, cvDokumentUrl}
+           → Token wartet an "Extrahierte Skills empfangen"
+           KI-Adapter :8090: CV laden → OpenAI (langchain4j, PDF direkt) → Skill-Liste
+             → POST /engine-rest/message "ExtrahierteSkills" an diese processInstanceId
+           "Skills erkannt?" Ja → "Skills normalisieren" (Skill-Profil-Service, folgt)
+                             Nein (leere Liste) → Eskalation "CV nicht auswertbar" → Skill-Abfrage wie oben
 ```
 
 Die Web-App ruft die Engine über ihr eigenes Backend auf, nicht direkt aus dem Browser. Die Engine-REST-API lässt

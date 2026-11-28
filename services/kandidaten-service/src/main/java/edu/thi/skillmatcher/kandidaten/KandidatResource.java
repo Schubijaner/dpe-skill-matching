@@ -9,7 +9,9 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.UriInfo;
 import java.util.List;
 
 // REST-Wrapper um den KandidatService: http://localhost:8081/resources/kandidaten
@@ -43,6 +45,29 @@ public class KandidatResource {
         if (!kandidatService.loeschen(id)) {
             throw new NotFoundException("Kandidat " + id + " nicht gefunden");
         }
+    }
+
+    // CV als PDF hochladen (Web-App). Die Adresse dieses Aufrufs wird als cvDokumentUrl gespeichert,
+    // darüber holt der KI-Adapter den CV später ab.
+    @POST
+    @Path("/{id}/cv")
+    @Consumes("application/pdf")
+    public void cvHochladen(@PathParam("id") Long id, byte[] pdf, @Context UriInfo uriInfo) {
+        String cvDokumentUrl = uriInfo.getAbsolutePath().toString();
+        if (!kandidatService.cvSpeichern(id, pdf, cvDokumentUrl)) {
+            throw new NotFoundException("Kandidat " + id + " nicht gefunden");
+        }
+    }
+
+    @GET
+    @Path("/{id}/cv")
+    @Produces("application/pdf")
+    public byte[] cvLaden(@PathParam("id") Long id) {
+        byte[] pdf = kandidatService.cvLaden(id);
+        if (pdf == null) {
+            throw new NotFoundException("Kein CV für Kandidat " + id);
+        }
+        return pdf;
     }
 
     // Kein @Consumes: Der HTTP-Connector sendet z.B. bei "skillabfrage" gar keinen Body.

@@ -19,6 +19,7 @@
     <label>Name <input name="name" required></label>
     <label>E-Mail <input name="email" type="email" required></label>
     <label>Berufserfahrung (Jahre) <input name="berufserfahrungJahre" type="number" min="0" required></label>
+    <label>Lebenslauf als PDF (optional) <input name="cv" type="file" accept="application/pdf"></label>
     <button type="submit">Skill-Profil erstellen</button>
 </form>
 <pre id="status">Noch keine Anfrage gesendet.</pre>
@@ -33,15 +34,10 @@
     // Formular an das Web-App-Backend schicken (legt Kandidat an und startet den Prozess)
     document.getElementById("formular").addEventListener("submit", async (event) => {
         event.preventDefault();
-        const daten = new FormData(event.target);
+        // FormData schickt alle Felder inkl. Datei als multipart/form-data
         const antwort = await fetch("/resources/anfrage", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                name: daten.get("name"),
-                email: daten.get("email"),
-                berufserfahrungJahre: Number(daten.get("berufserfahrungJahre"))
-            })
+            body: new FormData(event.target)
         });
         if (!antwort.ok) {
             document.getElementById("status").textContent =
@@ -51,7 +47,8 @@
         const ergebnis = await antwort.json();
         kandidatId = ergebnis.kandidatId;
         document.getElementById("status").textContent =
-            "Prozess gestartet. Kandidat-ID: " + ergebnis.kandidatId + ", Business Key: " + ergebnis.businessKey;
+            "Prozess gestartet. Kandidat-ID: " + ergebnis.kandidatId + ", Business Key: " + ergebnis.businessKey
+            + (ergebnis.cvHochgeladen ? ", CV hochgeladen" : ", ohne CV");
         document.getElementById("aktualisieren").disabled = false;
     });
 

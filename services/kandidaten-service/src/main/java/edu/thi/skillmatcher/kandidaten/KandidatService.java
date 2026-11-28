@@ -33,6 +33,25 @@ public class KandidatService {
         return kandidatRepository.deleteById(id);
     }
 
+    // Speichert den CV beim Kandidaten und merkt sich, unter welcher Adresse er abrufbar ist.
+    // Liefert false, wenn es den Kandidaten nicht gibt.
+    @Transactional
+    public boolean cvSpeichern(Long id, byte[] pdf, String cvDokumentUrl) {
+        Kandidat kandidat = kandidatRepository.findById(id);
+        if (kandidat == null) {
+            return false;
+        }
+        kandidat.cv = pdf;
+        kandidat.cvDokumentUrl = cvDokumentUrl;
+        return true;
+    }
+
+    // Liefert den CV oder null, wenn es den Kandidaten oder seinen CV nicht gibt.
+    public byte[] cvLaden(Long id) {
+        Kandidat kandidat = kandidatRepository.findById(id);
+        return kandidat == null ? null : kandidat.cv;
+    }
+
     @Transactional
     public Nachricht nachrichtAblegen(Long kandidatId, String typ, String inhalt) {
         Nachricht nachricht = new Nachricht();

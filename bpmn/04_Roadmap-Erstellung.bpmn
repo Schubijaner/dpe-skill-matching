@@ -22,7 +22,7 @@
     <bpmn:startEvent id="Start_Roadmap" name="Roadmap-Erstellung gestartet">
       <bpmn:outgoing>Flow_002</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:serviceTask id="ST_Luecken" name="Skill-Lücken ermitteln">
+    <bpmn:serviceTask id="ST_Luecken" name="Skill-Lücken ermitteln" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -76,7 +76,7 @@ execution.setVariable("anzahlLuecken", luecken.elements().size());</camunda:scri
       <bpmn:outgoing>Flow_LernempfehlungenEmpfangen</bpmn:outgoing>
     </bpmn:receiveTask>
     <bpmn:sequenceFlow id="Flow_LernempfehlungenEmpfangen" sourceRef="RT_Lernempfehlungen" targetRef="ST_RoadmapSpeichern" />
-    <bpmn:serviceTask id="ST_RoadmapSpeichern" name="Roadmap speichern">
+    <bpmn:serviceTask id="ST_RoadmapSpeichern" name="Roadmap speichern" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>

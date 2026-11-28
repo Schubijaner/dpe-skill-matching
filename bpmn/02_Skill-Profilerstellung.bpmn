@@ -45,33 +45,31 @@
       <bpmn:startEvent id="Start_CV">
         <bpmn:outgoing>Flow_004</bpmn:outgoing>
       </bpmn:startEvent>
-      <bpmn:serviceTask id="ST_CVText" name="CV-Text extrahieren">
+      <bpmn:sendTask id="ST_CVSkills" name="Analyseanfrage senden" camunda:asyncBefore="true">
+        <bpmn:documentation>Integrationsübergang (grün): Analyseanfrage an den KI-Analysedienst über die Integrationsschicht. Vorerst per HTTP an den KI-Adapter, der asynchron mit der Nachricht 'ExtrahierteSkills' antwortet. Später läuft dieser Weg über JMS-Queue und Camel, das Fachmodell bleibt dabei unverändert.</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:connector>
             <camunda:inputOutput>
               <camunda:inputParameter name="url">
-                <camunda:script scriptFormat="JavaScript">"http://host.docker.internal:8082/resources/skillprofile/cv-text";</camunda:script>
+                <camunda:script scriptFormat="JavaScript">"http://host.docker.internal:8090/resources/analyseanfragen";</camunda:script>
               </camunda:inputParameter>
               <camunda:inputParameter name="method">POST</camunda:inputParameter>
               <camunda:inputParameter name="payload">
-                <camunda:script scriptFormat="JavaScript">JSON.stringify({ cvDokumentUrl: execution.getVariable("cvDokumentUrl") });</camunda:script>
+                <camunda:script scriptFormat="JavaScript">JSON.stringify({
+  processInstanceId: execution.getProcessInstanceId(),
+  cvDokumentUrl: execution.getVariable("cvDokumentUrl")
+});</camunda:script>
               </camunda:inputParameter>
               <camunda:inputParameter name="headers">
                 <camunda:map>
                   <camunda:entry key="Content-Type">application/json</camunda:entry>
                 </camunda:map>
               </camunda:inputParameter>
-              <camunda:outputParameter name="cvText">${response}</camunda:outputParameter>
             </camunda:inputOutput>
             <camunda:connectorId>http-connector</camunda:connectorId>
           </camunda:connector>
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_004</bpmn:incoming>
-        <bpmn:outgoing>Flow_005</bpmn:outgoing>
-      </bpmn:serviceTask>
-      <bpmn:sendTask id="ST_CVSkills" name="Analyseanfrage senden" camunda:expression="${true}">
-        <bpmn:documentation>Integrationsübergang (grün): Nachricht geht per JMS-Queue an die Integrationsschicht (Camel). Technische Umsetzung des JMS-Versands folgt mit der Messaging-Vorlesung – bis dahin Platzhalter-Ausdruck.</bpmn:documentation>
-        <bpmn:incoming>Flow_005</bpmn:incoming>
         <bpmn:outgoing>Flow_006</bpmn:outgoing>
       </bpmn:sendTask>
       <bpmn:receiveTask id="RT_CVSkills" name="Extrahierte Skills empfangen" messageRef="Message_ExtrahierteSkills">
@@ -97,8 +95,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
         <bpmn:incoming>Flow_008</bpmn:incoming>
         <bpmn:escalationEventDefinition id="EscalationEventDefinition_1d026u6" escalationRef="Escalation_CVNichtAuswertbar" />
       </bpmn:endEvent>
-      <bpmn:sequenceFlow id="Flow_004" sourceRef="Start_CV" targetRef="ST_CVText" />
-      <bpmn:sequenceFlow id="Flow_005" sourceRef="ST_CVText" targetRef="ST_CVSkills" />
+      <bpmn:sequenceFlow id="Flow_004" sourceRef="Start_CV" targetRef="ST_CVSkills" />
       <bpmn:sequenceFlow id="Flow_006" sourceRef="ST_CVSkills" targetRef="RT_CVSkills" />
       <bpmn:sequenceFlow id="Flow_007" name="Ja" sourceRef="GW_Erkannt" targetRef="End_CVok">
         <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${anzahlCvSkills &gt; 0}</bpmn:conditionExpression>
@@ -117,7 +114,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
       <bpmn:incoming>Flow_1w2b865</bpmn:incoming>
       <bpmn:outgoing>Flow_1d0tyna</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:sendTask id="ST_SkillAbfrage" name="Skills beim Kandidaten abfragen">
+    <bpmn:sendTask id="ST_SkillAbfrage" name="Skills beim Kandidaten abfragen" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -142,7 +139,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
       <bpmn:incoming>Flow_1v1hpag</bpmn:incoming>
       <bpmn:outgoing>Flow_081qsee</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="ST_Normalisieren" name="Skills normalisieren">
+    <bpmn:serviceTask id="ST_Normalisieren" name="Skills normalisieren" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -166,7 +163,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
       <bpmn:incoming>Flow_081qsee</bpmn:incoming>
       <bpmn:outgoing>Flow_0nupat4</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sendTask id="ST_ProfilBestaetigung" name="Skill-Profil zur Bestätigung senden">
+    <bpmn:sendTask id="ST_ProfilBestaetigung" name="Skill-Profil zur Bestätigung senden" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -199,7 +196,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
       <bpmn:outgoing>Flow_1o32ig6</bpmn:outgoing>
       <bpmn:outgoing>Flow_1w2b865</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="ST_Berechnen" name="Skill-Profil berechnen">
+    <bpmn:serviceTask id="ST_Berechnen" name="Skill-Profil berechnen" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -229,7 +226,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
         <bpmn:targetRef>DO_SkillProfil</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="ST_ProfilSpeichern" name="Skill-Profil speichern">
+    <bpmn:serviceTask id="ST_ProfilSpeichern" name="Skill-Profil speichern" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -306,10 +303,10 @@ execution.setVariable("skillProfilId", profil.prop("id").numberValue());</camund
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_SkillProfilerstellung">
       <bpmndi:BPMNShape id="Pool_SkillProfil_di" bpmnElement="Pool_SkillProfil" isHorizontal="true">
-        <dc:Bounds x="130" y="160" width="2510" height="500" />
+        <dc:Bounds x="130" y="160" width="2370" height="500" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Plattform_di" bpmnElement="Lane_Plattform" isHorizontal="true">
-        <dc:Bounds x="160" y="160" width="2480" height="500" />
+        <dc:Bounds x="160" y="160" width="2340" height="500" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_SkillProfil_di" bpmnElement="Start_SkillProfil">
         <dc:Bounds x="212" y="402" width="36" height="36" />
@@ -324,116 +321,109 @@ execution.setVariable("skillProfilId", profil.prop("id").numberValue());</camund
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="SP_CVAuswertung_di" bpmnElement="SP_CVAuswertung" isExpanded="true">
-        <dc:Bounds x="400" y="300" width="640" height="240" />
+        <dc:Bounds x="400" y="300" width="500" height="240" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_CV_di" bpmnElement="Start_CV">
         <dc:Bounds x="422" y="402" width="36" height="36" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="ST_CVText_di" bpmnElement="ST_CVText">
+      <bpmndi:BPMNShape id="ST_CVSkills_di" bpmnElement="ST_CVSkills" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
         <dc:Bounds x="490" y="380" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="ST_CVSkills_di" bpmnElement="ST_CVSkills" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
-        <dc:Bounds x="630" y="380" width="100" height="80" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GW_Erkannt_di" bpmnElement="GW_Erkannt" isMarkerVisible="true">
-        <dc:Bounds x="905" y="395" width="50" height="50" />
+        <dc:Bounds x="765" y="395" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="892" y="371" width="76" height="14" />
+          <dc:Bounds x="752" y="371" width="76" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_CVok_di" bpmnElement="End_CVok">
-        <dc:Bounds x="982" y="402" width="36" height="36" />
+        <dc:Bounds x="842" y="402" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="962" y="443" width="76" height="14" />
+          <dc:Bounds x="822" y="443" width="76" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_CVFehler_di" bpmnElement="End_CVFehler">
-        <dc:Bounds x="912" y="472" width="36" height="36" />
+        <dc:Bounds x="772" y="472" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="955" y="477" width="56" height="27" />
+          <dc:Bounds x="815" y="477" width="56" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BE_CVFehler_di" bpmnElement="BE_CVFehler">
-        <dc:Bounds x="972" y="282" width="36" height="36" />
+        <dc:Bounds x="832" y="282" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="910" y="250" width="56" height="27" />
+          <dc:Bounds x="770" y="250" width="56" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_191debh_di" bpmnElement="Gateway_191debh" isMarkerVisible="true">
-        <dc:Bounds x="1175" y="235" width="50" height="50" />
+        <dc:Bounds x="1035" y="235" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="ST_SkillAbfrage_di" bpmnElement="ST_SkillAbfrage">
-        <dc:Bounds x="1270" y="220" width="100" height="80" />
+        <dc:Bounds x="1130" y="220" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="RT_Skills_di" bpmnElement="RT_Skills">
-        <dc:Bounds x="1420" y="220" width="100" height="80" />
+        <dc:Bounds x="1280" y="220" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_12emxdq_di" bpmnElement="Gateway_12emxdq" isMarkerVisible="true">
-        <dc:Bounds x="1570" y="395" width="50" height="50" />
+        <dc:Bounds x="1430" y="395" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="ST_Normalisieren_di" bpmnElement="ST_Normalisieren">
-        <dc:Bounds x="1670" y="380" width="100" height="80" />
+        <dc:Bounds x="1530" y="380" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="ST_ProfilBestaetigung_di" bpmnElement="ST_ProfilBestaetigung">
-        <dc:Bounds x="1820" y="380" width="100" height="80" />
+        <dc:Bounds x="1680" y="380" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="RT_Profilbestaetigung_di" bpmnElement="RT_Profilbestaetigung">
-        <dc:Bounds x="1970" y="380" width="100" height="80" />
+        <dc:Bounds x="1830" y="380" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GW_Bestaetigt_di" bpmnElement="GW_Bestaetigt" isMarkerVisible="true">
-        <dc:Bounds x="2130" y="395" width="50" height="50" />
+        <dc:Bounds x="1990" y="395" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2117" y="371" width="76" height="14" />
+          <dc:Bounds x="1977" y="371" width="76" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="ST_Berechnen_di" bpmnElement="ST_Berechnen">
-        <dc:Bounds x="2240" y="380" width="100" height="80" />
+        <dc:Bounds x="2100" y="380" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="ST_ProfilSpeichern_di" bpmnElement="ST_ProfilSpeichern">
-        <dc:Bounds x="2400" y="380" width="100" height="80" />
+        <dc:Bounds x="2260" y="380" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_Freigegeben_di" bpmnElement="End_Freigegeben">
-        <dc:Bounds x="2562" y="402" width="36" height="36" />
+        <dc:Bounds x="2422" y="402" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2542" y="443" width="76" height="27" />
+          <dc:Bounds x="2402" y="443" width="76" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="DO_SkillProfil_di" bpmnElement="DO_SkillProfil">
-        <dc:Bounds x="2352" y="495" width="36" height="50" />
+        <dc:Bounds x="2212" y="495" width="36" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2343" y="550" width="54" height="14" />
+          <dc:Bounds x="2203" y="550" width="54" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="DS_SkillMatcher_di" bpmnElement="DS_SkillMatcher">
-        <dc:Bounds x="2425" y="495" width="50" height="50" />
+        <dc:Bounds x="2285" y="495" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2416" y="550" width="68" height="27" />
+          <dc:Bounds x="2276" y="550" width="68" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_004_di" bpmnElement="Flow_004">
         <di:waypoint x="458" y="420" />
         <di:waypoint x="490" y="420" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_005_di" bpmnElement="Flow_005">
+      <bpmndi:BPMNEdge id="Flow_006_di" bpmnElement="Flow_006">
         <di:waypoint x="590" y="420" />
         <di:waypoint x="630" y="420" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_006_di" bpmnElement="Flow_006">
-        <di:waypoint x="730" y="420" />
-        <di:waypoint x="770" y="420" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_007_di" bpmnElement="Flow_007">
-        <di:waypoint x="955" y="420" />
-        <di:waypoint x="982" y="420" />
+        <di:waypoint x="815" y="420" />
+        <di:waypoint x="842" y="420" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="960" y="402" width="15" height="14" />
+          <dc:Bounds x="820" y="402" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_008_di" bpmnElement="Flow_008">
-        <di:waypoint x="930" y="445" />
-        <di:waypoint x="930" y="472" />
+        <di:waypoint x="790" y="445" />
+        <di:waypoint x="790" y="472" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="901" y="450" width="24" height="14" />
+          <dc:Bounds x="761" y="450" width="24" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_001_di" bpmnElement="Flow_001">
@@ -450,138 +440,138 @@ execution.setVariable("skillProfilId", profil.prop("id").numberValue());</camund
       <bpmndi:BPMNEdge id="Flow_003_di" bpmnElement="Flow_003">
         <di:waypoint x="315" y="395" />
         <di:waypoint x="315" y="210" />
-        <di:waypoint x="1200" y="210" />
-        <di:waypoint x="1200" y="235" />
+        <di:waypoint x="1060" y="210" />
+        <di:waypoint x="1060" y="235" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="321" y="370" width="24" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_009_di" bpmnElement="Flow_009">
-        <di:waypoint x="1040" y="420" />
-        <di:waypoint x="1570" y="420" />
+        <di:waypoint x="900" y="420" />
+        <di:waypoint x="1430" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_06s0irc_di" bpmnElement="Flow_06s0irc">
-        <di:waypoint x="990" y="282" />
-        <di:waypoint x="990" y="260" />
-        <di:waypoint x="1175" y="260" />
+        <di:waypoint x="850" y="282" />
+        <di:waypoint x="850" y="260" />
+        <di:waypoint x="1035" y="260" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1d0tyna_di" bpmnElement="Flow_1d0tyna">
-        <di:waypoint x="1225" y="260" />
-        <di:waypoint x="1270" y="260" />
+        <di:waypoint x="1085" y="260" />
+        <di:waypoint x="1130" y="260" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_10ple0g_di" bpmnElement="Flow_10ple0g">
-        <di:waypoint x="1370" y="260" />
-        <di:waypoint x="1420" y="260" />
+        <di:waypoint x="1230" y="260" />
+        <di:waypoint x="1280" y="260" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1v1hpag_di" bpmnElement="Flow_1v1hpag">
-        <di:waypoint x="1520" y="260" />
-        <di:waypoint x="1595" y="260" />
-        <di:waypoint x="1595" y="395" />
+        <di:waypoint x="1380" y="260" />
+        <di:waypoint x="1455" y="260" />
+        <di:waypoint x="1455" y="395" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_081qsee_di" bpmnElement="Flow_081qsee">
-        <di:waypoint x="1620" y="420" />
-        <di:waypoint x="1670" y="420" />
+        <di:waypoint x="1480" y="420" />
+        <di:waypoint x="1530" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0nupat4_di" bpmnElement="Flow_0nupat4">
-        <di:waypoint x="1770" y="420" />
-        <di:waypoint x="1820" y="420" />
+        <di:waypoint x="1630" y="420" />
+        <di:waypoint x="1680" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_022_di" bpmnElement="Flow_022">
-        <di:waypoint x="1920" y="420" />
-        <di:waypoint x="1970" y="420" />
+        <di:waypoint x="1780" y="420" />
+        <di:waypoint x="1830" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_018_di" bpmnElement="Flow_018">
-        <di:waypoint x="2070" y="420" />
-        <di:waypoint x="2130" y="420" />
+        <di:waypoint x="1930" y="420" />
+        <di:waypoint x="1990" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1o32ig6_di" bpmnElement="Flow_1o32ig6">
-        <di:waypoint x="2180" y="420" />
-        <di:waypoint x="2240" y="420" />
+        <di:waypoint x="2040" y="420" />
+        <di:waypoint x="2100" y="420" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2190" y="402" width="15" height="14" />
+          <dc:Bounds x="2050" y="402" width="15" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1w2b865_di" bpmnElement="Flow_1w2b865">
-        <di:waypoint x="2155" y="445" />
-        <di:waypoint x="2155" y="610" />
-        <di:waypoint x="1200" y="610" />
-        <di:waypoint x="1200" y="285" />
+        <di:waypoint x="2015" y="445" />
+        <di:waypoint x="2015" y="610" />
+        <di:waypoint x="1060" y="610" />
+        <di:waypoint x="1060" y="285" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2161" y="455" width="24" height="14" />
+          <dc:Bounds x="2021" y="455" width="24" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0ql0n6a_di" bpmnElement="Flow_0ql0n6a">
-        <di:waypoint x="2340" y="420" />
-        <di:waypoint x="2400" y="420" />
+        <di:waypoint x="2200" y="420" />
+        <di:waypoint x="2260" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_021_di" bpmnElement="Flow_021">
-        <di:waypoint x="2500" y="420" />
-        <di:waypoint x="2562" y="420" />
+        <di:waypoint x="2360" y="420" />
+        <di:waypoint x="2422" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_022_di" bpmnElement="DataOutputAssociation_022">
-        <di:waypoint x="2330" y="460" />
-        <di:waypoint x="2355" y="495" />
+        <di:waypoint x="2190" y="460" />
+        <di:waypoint x="2215" y="495" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataInputAssociation_1w7ap6j_di" bpmnElement="DataInputAssociation_1w7ap6j">
-        <di:waypoint x="2388" y="505" />
-        <di:waypoint x="2410" y="460" />
+        <di:waypoint x="2248" y="505" />
+        <di:waypoint x="2270" y="460" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_023_di" bpmnElement="DataOutputAssociation_023">
-        <di:waypoint x="2450" y="460" />
-        <di:waypoint x="2450" y="495" />
+        <di:waypoint x="2310" y="460" />
+        <di:waypoint x="2310" y="495" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Pool_Kandidat_di" bpmnElement="Pool_Kandidat" isHorizontal="true">
-        <dc:Bounds x="1140" y="40" width="1000" height="60" />
+        <dc:Bounds x="1000" y="40" width="1000" height="60" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Pool_KI_di" bpmnElement="Pool_KI" isHorizontal="true">
-        <dc:Bounds x="560" y="700" width="340" height="60" />
+        <dc:Bounds x="420" y="700" width="340" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="MF_SkillAbfrage_di" bpmnElement="MF_SkillAbfrage">
-        <di:waypoint x="1320" y="220" />
-        <di:waypoint x="1320" y="100" />
+        <di:waypoint x="1180" y="220" />
+        <di:waypoint x="1180" y="100" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1246" y="150" width="68" height="14" />
+          <dc:Bounds x="1106" y="150" width="68" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_Skills_di" bpmnElement="MF_Skills">
-        <di:waypoint x="1470" y="100" />
-        <di:waypoint x="1470" y="220" />
+        <di:waypoint x="1330" y="100" />
+        <di:waypoint x="1330" y="220" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1476" y="150" width="28" height="14" />
+          <dc:Bounds x="1336" y="150" width="28" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_ProfilZurBestaetigung_di" bpmnElement="MF_ProfilZurBestaetigung">
-        <di:waypoint x="1870" y="380" />
-        <di:waypoint x="1870" y="100" />
+        <di:waypoint x="1730" y="380" />
+        <di:waypoint x="1730" y="100" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1786" y="230" width="80" height="27" />
+          <dc:Bounds x="1646" y="230" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_Profilbestaetigung_di" bpmnElement="MF_Profilbestaetigung">
-        <di:waypoint x="2020" y="100" />
-        <di:waypoint x="2020" y="380" />
+        <di:waypoint x="1880" y="100" />
+        <di:waypoint x="1880" y="380" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2026" y="230" width="88" height="14" />
+          <dc:Bounds x="1886" y="230" width="88" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MessageFlow_024_di" bpmnElement="MessageFlow_024">
-        <di:waypoint x="665" y="460" />
-        <di:waypoint x="665" y="700" />
+        <di:waypoint x="525" y="460" />
+        <di:waypoint x="525" y="700" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="584" y="670" width="76" height="14" />
+          <dc:Bounds x="444" y="670" width="76" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MessageFlow_025_di" bpmnElement="MessageFlow_025">
-        <di:waypoint x="820" y="700" />
-        <di:waypoint x="820" y="460" />
+        <di:waypoint x="680" y="700" />
+        <di:waypoint x="680" y="460" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="RT_CVSkills_di" bpmnElement="RT_CVSkills" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
-        <dc:Bounds x="770" y="380" width="100" height="80" />
+        <dc:Bounds x="630" y="380" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_CVSkillsEmpfangen_di" bpmnElement="Flow_CVSkillsEmpfangen">
-        <di:waypoint x="870" y="420" />
-        <di:waypoint x="905" y="420" />
+        <di:waypoint x="730" y="420" />
+        <di:waypoint x="765" y="420" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

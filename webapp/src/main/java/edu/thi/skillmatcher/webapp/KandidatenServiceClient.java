@@ -20,6 +20,11 @@ public interface KandidatenServiceClient {
     @POST
     Kandidat anlegen(Kandidat kandidat);
 
+    @POST
+    @Path("/{id}/cv")
+    @Consumes("application/pdf")
+    void cvHochladen(@PathParam("id") Long id, byte[] pdf);
+
     @GET
     @Path("/{id}/nachrichten")
     String nachrichtenLaden(@PathParam("id") Long id);

@@ -65,7 +65,7 @@
       <bpmn:outgoing>Flow_001</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MED_Start" messageRef="Message_SkillProfilerstellungAngefordert" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="ST_KandidatLaden" name="Kandidatendaten laden">
+    <bpmn:serviceTask id="ST_KandidatLaden" name="Kandidatendaten laden" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -141,7 +141,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
     <bpmn:endEvent id="End_KeinRollenvorschlag" name="Kein Stellenvorschlag möglich">
       <bpmn:incoming>Flow_008</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sendTask id="ST_Stellenvorschlaege" name="Stellenvorschläge übermitteln">
+    <bpmn:sendTask id="ST_Stellenvorschlaege" name="Stellenvorschläge übermitteln" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -177,7 +177,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
     <bpmn:endEvent id="End_Bewerbung" name="Bewerbung versendet">
       <bpmn:incoming>Flow_011</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:serviceTask id="ST_RollenErmitteln" name="Entwicklungsrollen ermitteln">
+    <bpmn:serviceTask id="ST_RollenErmitteln" name="Entwicklungsrollen ermitteln" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -199,7 +199,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
         <bpmn:targetRef>Property_DIA_Rollenkatalog</bpmn:targetRef>
       </bpmn:dataInputAssociation>
     </bpmn:serviceTask>
-    <bpmn:sendTask id="ST_Entwicklungsrollen" name="Entwicklungsrollen übermitteln">
+    <bpmn:sendTask id="ST_Entwicklungsrollen" name="Entwicklungsrollen übermitteln" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -243,7 +243,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
       </bpmn:dataOutputAssociation>
       <bpmn:multiInstanceLoopCharacteristics camunda:collection="${S(zielrollen).elements()}" camunda:elementVariable="zielrolle" />
     </bpmn:callActivity>
-    <bpmn:sendTask id="ST_Roadmaps" name="Roadmaps übermitteln">
+    <bpmn:sendTask id="ST_Roadmaps" name="Roadmaps übermitteln" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -308,7 +308,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
         <bpmn:outgoing>Flow_015</bpmn:outgoing>
         <bpmn:messageEventDefinition messageRef="Message_Kontoloeschung" />
       </bpmn:startEvent>
-      <bpmn:serviceTask id="ST_DatenLoeschen" name="Kandidatendaten löschen">
+      <bpmn:serviceTask id="ST_DatenLoeschen" name="Kandidatendaten löschen" camunda:asyncBefore="true">
         <bpmn:extensionElements>
           <camunda:connector>
             <camunda:inputOutput>
