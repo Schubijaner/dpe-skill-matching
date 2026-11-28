@@ -1,0 +1,15 @@
+# Infrastruktur für die lokale Entwicklung. Start: docker compose up -d
+#
+# Die Quarkus-Microservices laufen bewusst NICHT hier, sondern lokal per "mvnw quarkus:dev" (Ports 8081-8084).
+# CIB seven erreicht sie aus dem Container über http://host.docker.internal:<Port> (wie in der Vorlesung).
+# Die BPMN-Modelle werden über den Camunda Modeler auf http://localhost:8080/engine-rest deployt.
+
+name: skillmatcher
+
+services:
+  cibseven:
+    image: cibseven/cibseven:tomcat-2.3.0-SNAPSHOT
+    ports:
+      - "8080:8080"   # Webapps (Cockpit, Tasklist) und REST-API /engine-rest
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # nur für Linux nötig, unter Docker Desktop schon vorhanden

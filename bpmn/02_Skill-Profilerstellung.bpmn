@@ -1,0 +1,588 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_SkillProfilerstellung" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.51.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.21.0">
+  <bpmn:collaboration id="Collaboration_SkillProfilerstellung">
+    <bpmn:participant id="Pool_SkillProfil" name="Skill-Profilerstellung" processRef="skillProfilerstellungProzess" />
+    <bpmn:participant id="Pool_Kandidat" name="Kandidat" />
+    <bpmn:participant id="Pool_KI" name="KI-Analysedienst" />
+    <bpmn:messageFlow id="MF_SkillAbfrage" name="Skill-Abfrage" sourceRef="ST_SkillAbfrage" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_Skills" name="Skills" sourceRef="Pool_Kandidat" targetRef="RT_Skills" />
+    <bpmn:messageFlow id="MF_ProfilZurBestaetigung" name="Skill-Profil zur Bestätigung" sourceRef="ST_ProfilBestaetigung" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_Profilbestaetigung" name="Profilbestätigung" sourceRef="Pool_Kandidat" targetRef="RT_Profilbestaetigung" />
+    <bpmn:messageFlow id="MessageFlow_024" name="Analyseanfrage" sourceRef="ST_CVSkills" targetRef="Pool_KI" />
+    <bpmn:messageFlow id="MessageFlow_025" name="Extrahierte Skills" sourceRef="Pool_KI" targetRef="RT_CVSkills" />
+  </bpmn:collaboration>
+  <bpmn:process id="skillProfilerstellungProzess" name="Skill-Profilerstellung" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:laneSet id="LaneSet_skillProfilerstellungProzess">
+      <bpmn:lane id="Lane_Plattform" name="Skill-Matcher-Plattform">
+        <bpmn:flowNodeRef>Start_SkillProfil</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_CV</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SP_CVAuswertung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BE_CVFehler</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_191debh</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_SkillAbfrage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RT_Skills</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_12emxdq</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_Normalisieren</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_ProfilBestaetigung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RT_Profilbestaetigung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Bestaetigt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_Berechnen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_ProfilSpeichern</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Freigegeben</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_SkillProfil" name="Skill-Profilerstellung gestartet">
+      <bpmn:outgoing>Flow_001</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="GW_CV" name="CV vorhanden?">
+      <bpmn:incoming>Flow_001</bpmn:incoming>
+      <bpmn:outgoing>Flow_002</bpmn:outgoing>
+      <bpmn:outgoing>Flow_003</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="SP_CVAuswertung" name="CV-Auswertung">
+      <bpmn:incoming>Flow_002</bpmn:incoming>
+      <bpmn:outgoing>Flow_009</bpmn:outgoing>
+      <bpmn:startEvent id="Start_CV">
+        <bpmn:outgoing>Flow_004</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="ST_CVText" name="CV-Text extrahieren">
+        <bpmn:extensionElements>
+          <camunda:connector>
+            <camunda:inputOutput>
+              <camunda:inputParameter name="url">
+                <camunda:script scriptFormat="JavaScript">"http://host.docker.internal:8082/resources/skillprofile/cv-text";</camunda:script>
+              </camunda:inputParameter>
+              <camunda:inputParameter name="method">POST</camunda:inputParameter>
+              <camunda:inputParameter name="payload">
+                <camunda:script scriptFormat="JavaScript">JSON.stringify({ cvDokumentUrl: execution.getVariable("cvDokumentUrl") });</camunda:script>
+              </camunda:inputParameter>
+              <camunda:inputParameter name="headers">
+                <camunda:map>
+                  <camunda:entry key="Content-Type">application/json</camunda:entry>
+                </camunda:map>
+              </camunda:inputParameter>
+              <camunda:outputParameter name="cvText">${response}</camunda:outputParameter>
+            </camunda:inputOutput>
+            <camunda:connectorId>http-connector</camunda:connectorId>
+          </camunda:connector>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_004</bpmn:incoming>
+        <bpmn:outgoing>Flow_005</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:sendTask id="ST_CVSkills" name="Analyseanfrage senden" camunda:expression="${true}">
+        <bpmn:documentation>Integrationsübergang (grün): Nachricht geht per JMS-Queue an die Integrationsschicht (Camel). Technische Umsetzung des JMS-Versands folgt mit der Messaging-Vorlesung – bis dahin Platzhalter-Ausdruck.</bpmn:documentation>
+        <bpmn:incoming>Flow_005</bpmn:incoming>
+        <bpmn:outgoing>Flow_006</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:receiveTask id="RT_CVSkills" name="Extrahierte Skills empfangen" messageRef="Message_ExtrahierteSkills">
+        <bpmn:extensionElements>
+          <camunda:executionListener event="end">
+            <camunda:script scriptFormat="JavaScript">var skills = S(execution.getVariable("skills"), "application/json");
+execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:script>
+          </camunda:executionListener>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_006</bpmn:incoming>
+        <bpmn:outgoing>Flow_CVSkillsEmpfangen</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:sequenceFlow id="Flow_CVSkillsEmpfangen" sourceRef="RT_CVSkills" targetRef="GW_Erkannt" />
+      <bpmn:exclusiveGateway id="GW_Erkannt" name="Skills erkannt?">
+        <bpmn:incoming>Flow_CVSkillsEmpfangen</bpmn:incoming>
+        <bpmn:outgoing>Flow_007</bpmn:outgoing>
+        <bpmn:outgoing>Flow_008</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="End_CVok" name="CV ausgewertet">
+        <bpmn:incoming>Flow_007</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:endEvent id="End_CVFehler" name="CV nicht auswertbar">
+        <bpmn:incoming>Flow_008</bpmn:incoming>
+        <bpmn:escalationEventDefinition id="EscalationEventDefinition_1d026u6" escalationRef="Escalation_CVNichtAuswertbar" />
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_004" sourceRef="Start_CV" targetRef="ST_CVText" />
+      <bpmn:sequenceFlow id="Flow_005" sourceRef="ST_CVText" targetRef="ST_CVSkills" />
+      <bpmn:sequenceFlow id="Flow_006" sourceRef="ST_CVSkills" targetRef="RT_CVSkills" />
+      <bpmn:sequenceFlow id="Flow_007" name="Ja" sourceRef="GW_Erkannt" targetRef="End_CVok">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${anzahlCvSkills &gt; 0}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_008" name="Nein" sourceRef="GW_Erkannt" targetRef="End_CVFehler">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${anzahlCvSkills == 0}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="BE_CVFehler" name="CV nicht auswertbar" attachedToRef="SP_CVAuswertung">
+      <bpmn:outgoing>Flow_06s0irc</bpmn:outgoing>
+      <bpmn:escalationEventDefinition id="EscalationEventDefinition_0a4vq13" escalationRef="Escalation_CVNichtAuswertbar" />
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Gateway_191debh">
+      <bpmn:incoming>Flow_003</bpmn:incoming>
+      <bpmn:incoming>Flow_06s0irc</bpmn:incoming>
+      <bpmn:incoming>Flow_1w2b865</bpmn:incoming>
+      <bpmn:outgoing>Flow_1d0tyna</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="ST_SkillAbfrage" name="Skills beim Kandidaten abfragen">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId + "/nachrichten/skillabfrage";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1d0tyna</bpmn:incoming>
+      <bpmn:outgoing>Flow_10ple0g</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="RT_Skills" name="Skills empfangen" messageRef="Message_Skills">
+      <bpmn:incoming>Flow_10ple0g</bpmn:incoming>
+      <bpmn:outgoing>Flow_1v1hpag</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="Gateway_12emxdq">
+      <bpmn:incoming>Flow_009</bpmn:incoming>
+      <bpmn:incoming>Flow_1v1hpag</bpmn:incoming>
+      <bpmn:outgoing>Flow_081qsee</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="ST_Normalisieren" name="Skills normalisieren">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">"http://host.docker.internal:8082/resources/skillprofile/normalisierung";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">execution.getVariable("skills").toString();</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="skills">${response}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_081qsee</bpmn:incoming>
+      <bpmn:outgoing>Flow_0nupat4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="ST_ProfilBestaetigung" name="Skill-Profil zur Bestätigung senden">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId + "/nachrichten/skillprofil";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">execution.getVariable("skills").toString();</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0nupat4</bpmn:incoming>
+      <bpmn:outgoing>Flow_022</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="RT_Profilbestaetigung" name="Profilbestätigung empfangen" messageRef="Message_Profilbestaetigung">
+      <bpmn:incoming>Flow_022</bpmn:incoming>
+      <bpmn:outgoing>Flow_018</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="GW_Bestaetigt" name="Profil bestätigt?">
+      <bpmn:incoming>Flow_018</bpmn:incoming>
+      <bpmn:outgoing>Flow_1o32ig6</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1w2b865</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="ST_Berechnen" name="Skill-Profil berechnen">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">"http://host.docker.internal:8082/resources/skillprofile/berechnung";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">JSON.stringify({
+  berufserfahrungJahre: execution.getVariable("berufserfahrungJahre"),
+  skills: JSON.parse(execution.getVariable("skills"))
+});</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="skillProfil">${response}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1o32ig6</bpmn:incoming>
+      <bpmn:outgoing>Flow_0ql0n6a</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_022">
+        <bpmn:targetRef>DO_SkillProfil</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="ST_ProfilSpeichern" name="Skill-Profil speichern">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">"http://host.docker.internal:8082/resources/skillprofile";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">var profil = JSON.parse(execution.getVariable("skillProfil"));
+profil.kandidatId = execution.getVariable("kandidatId");
+JSON.stringify(profil);</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="skillProfilGespeichert">${response}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:executionListener event="end">
+          <camunda:script scriptFormat="JavaScript">var profil = S(execution.getVariable("skillProfilGespeichert"), "application/json");
+execution.setVariable("skillProfilId", profil.prop("id").numberValue());</camunda:script>
+        </camunda:executionListener>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0ql0n6a</bpmn:incoming>
+      <bpmn:outgoing>Flow_021</bpmn:outgoing>
+      <bpmn:property id="Property_1b17p6m" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInputAssociation_1w7ap6j">
+        <bpmn:sourceRef>DO_SkillProfil</bpmn:sourceRef>
+        <bpmn:targetRef>Property_1b17p6m</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_023">
+        <bpmn:targetRef>DS_SkillMatcher</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_Freigegeben" name="Skill-Profil freigegeben">
+      <bpmn:incoming>Flow_021</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataObjectReference id="DO_SkillProfil" name="Skill-Profil" dataObjectRef="DataObject_DO_SkillProfil" />
+    <bpmn:dataObject id="DataObject_DO_SkillProfil" />
+    <bpmn:dataStoreReference id="DS_SkillMatcher" name="Skill-Matcher-Datenbank" />
+    <bpmn:sequenceFlow id="Flow_001" sourceRef="Start_SkillProfil" targetRef="GW_CV" />
+    <bpmn:sequenceFlow id="Flow_002" name="Ja" sourceRef="GW_CV" targetRef="SP_CVAuswertung">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${cvVorhanden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_003" name="Nein" sourceRef="GW_CV" targetRef="Gateway_191debh">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!cvVorhanden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_009" sourceRef="SP_CVAuswertung" targetRef="Gateway_12emxdq" />
+    <bpmn:sequenceFlow id="Flow_06s0irc" sourceRef="BE_CVFehler" targetRef="Gateway_191debh" />
+    <bpmn:sequenceFlow id="Flow_1d0tyna" sourceRef="Gateway_191debh" targetRef="ST_SkillAbfrage" />
+    <bpmn:sequenceFlow id="Flow_10ple0g" sourceRef="ST_SkillAbfrage" targetRef="RT_Skills" />
+    <bpmn:sequenceFlow id="Flow_1v1hpag" sourceRef="RT_Skills" targetRef="Gateway_12emxdq" />
+    <bpmn:sequenceFlow id="Flow_081qsee" sourceRef="Gateway_12emxdq" targetRef="ST_Normalisieren" />
+    <bpmn:sequenceFlow id="Flow_0nupat4" sourceRef="ST_Normalisieren" targetRef="ST_ProfilBestaetigung" />
+    <bpmn:sequenceFlow id="Flow_022" sourceRef="ST_ProfilBestaetigung" targetRef="RT_Profilbestaetigung" />
+    <bpmn:sequenceFlow id="Flow_018" sourceRef="RT_Profilbestaetigung" targetRef="GW_Bestaetigt" />
+    <bpmn:sequenceFlow id="Flow_1o32ig6" name="Ja" sourceRef="GW_Bestaetigt" targetRef="ST_Berechnen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${profilBestaetigt}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_1w2b865" name="Nein" sourceRef="GW_Bestaetigt" targetRef="Gateway_191debh">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!profilBestaetigt}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_0ql0n6a" sourceRef="ST_Berechnen" targetRef="ST_ProfilSpeichern" />
+    <bpmn:sequenceFlow id="Flow_021" sourceRef="ST_ProfilSpeichern" targetRef="End_Freigegeben" />
+  </bpmn:process>
+  <bpmn:message id="Message_Skills" name="Skills" />
+  <bpmn:message id="Message_Profilbestaetigung" name="Profilbestaetigung" />
+  <bpmn:error id="Error_CV_NICHT_AUSWERTBAR" name="CV nicht auswertbar" errorCode="CV_NICHT_AUSWERTBAR" />
+  <bpmn:message id="Message_ExtrahierteSkills" name="ExtrahierteSkills" />
+  <bpmn:escalation id="Escalation_CVNichtAuswertbar" name="CV nicht auswertbar" escalationCode="CV_NICHT_AUSWERTBAR" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_SkillProfilerstellung">
+      <bpmndi:BPMNShape id="Pool_SkillProfil_di" bpmnElement="Pool_SkillProfil" isHorizontal="true">
+        <dc:Bounds x="130" y="160" width="2510" height="500" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Plattform_di" bpmnElement="Lane_Plattform" isHorizontal="true">
+        <dc:Bounds x="160" y="160" width="2480" height="500" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_SkillProfil_di" bpmnElement="Start_SkillProfil">
+        <dc:Bounds x="212" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="186" y="443" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_CV_di" bpmnElement="GW_CV" isMarkerVisible="true">
+        <dc:Bounds x="290" y="395" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="276" y="452" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SP_CVAuswertung_di" bpmnElement="SP_CVAuswertung" isExpanded="true">
+        <dc:Bounds x="400" y="300" width="640" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_CV_di" bpmnElement="Start_CV">
+        <dc:Bounds x="422" y="402" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_CVText_di" bpmnElement="ST_CVText">
+        <dc:Bounds x="490" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_CVSkills_di" bpmnElement="ST_CVSkills" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="630" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Erkannt_di" bpmnElement="GW_Erkannt" isMarkerVisible="true">
+        <dc:Bounds x="905" y="395" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="892" y="371" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_CVok_di" bpmnElement="End_CVok">
+        <dc:Bounds x="982" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="962" y="443" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_CVFehler_di" bpmnElement="End_CVFehler">
+        <dc:Bounds x="912" y="472" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="955" y="477" width="56" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BE_CVFehler_di" bpmnElement="BE_CVFehler">
+        <dc:Bounds x="972" y="282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="910" y="250" width="56" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_191debh_di" bpmnElement="Gateway_191debh" isMarkerVisible="true">
+        <dc:Bounds x="1175" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_SkillAbfrage_di" bpmnElement="ST_SkillAbfrage">
+        <dc:Bounds x="1270" y="220" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RT_Skills_di" bpmnElement="RT_Skills">
+        <dc:Bounds x="1420" y="220" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_12emxdq_di" bpmnElement="Gateway_12emxdq" isMarkerVisible="true">
+        <dc:Bounds x="1570" y="395" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_Normalisieren_di" bpmnElement="ST_Normalisieren">
+        <dc:Bounds x="1670" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_ProfilBestaetigung_di" bpmnElement="ST_ProfilBestaetigung">
+        <dc:Bounds x="1820" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RT_Profilbestaetigung_di" bpmnElement="RT_Profilbestaetigung">
+        <dc:Bounds x="1970" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Bestaetigt_di" bpmnElement="GW_Bestaetigt" isMarkerVisible="true">
+        <dc:Bounds x="2130" y="395" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2117" y="371" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_Berechnen_di" bpmnElement="ST_Berechnen">
+        <dc:Bounds x="2240" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_ProfilSpeichern_di" bpmnElement="ST_ProfilSpeichern">
+        <dc:Bounds x="2400" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Freigegeben_di" bpmnElement="End_Freigegeben">
+        <dc:Bounds x="2562" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2542" y="443" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DO_SkillProfil_di" bpmnElement="DO_SkillProfil">
+        <dc:Bounds x="2352" y="495" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2343" y="550" width="54" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SkillMatcher_di" bpmnElement="DS_SkillMatcher">
+        <dc:Bounds x="2425" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2416" y="550" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_004_di" bpmnElement="Flow_004">
+        <di:waypoint x="458" y="420" />
+        <di:waypoint x="490" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_005_di" bpmnElement="Flow_005">
+        <di:waypoint x="590" y="420" />
+        <di:waypoint x="630" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_006_di" bpmnElement="Flow_006">
+        <di:waypoint x="730" y="420" />
+        <di:waypoint x="770" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_007_di" bpmnElement="Flow_007">
+        <di:waypoint x="955" y="420" />
+        <di:waypoint x="982" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="960" y="402" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_008_di" bpmnElement="Flow_008">
+        <di:waypoint x="930" y="445" />
+        <di:waypoint x="930" y="472" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="901" y="450" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_001_di" bpmnElement="Flow_001">
+        <di:waypoint x="248" y="420" />
+        <di:waypoint x="290" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_002_di" bpmnElement="Flow_002">
+        <di:waypoint x="340" y="420" />
+        <di:waypoint x="400" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="350" y="402" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_003_di" bpmnElement="Flow_003">
+        <di:waypoint x="315" y="395" />
+        <di:waypoint x="315" y="210" />
+        <di:waypoint x="1200" y="210" />
+        <di:waypoint x="1200" y="235" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="321" y="370" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_009_di" bpmnElement="Flow_009">
+        <di:waypoint x="1040" y="420" />
+        <di:waypoint x="1570" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_06s0irc_di" bpmnElement="Flow_06s0irc">
+        <di:waypoint x="990" y="282" />
+        <di:waypoint x="990" y="260" />
+        <di:waypoint x="1175" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1d0tyna_di" bpmnElement="Flow_1d0tyna">
+        <di:waypoint x="1225" y="260" />
+        <di:waypoint x="1270" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10ple0g_di" bpmnElement="Flow_10ple0g">
+        <di:waypoint x="1370" y="260" />
+        <di:waypoint x="1420" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1v1hpag_di" bpmnElement="Flow_1v1hpag">
+        <di:waypoint x="1520" y="260" />
+        <di:waypoint x="1595" y="260" />
+        <di:waypoint x="1595" y="395" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_081qsee_di" bpmnElement="Flow_081qsee">
+        <di:waypoint x="1620" y="420" />
+        <di:waypoint x="1670" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nupat4_di" bpmnElement="Flow_0nupat4">
+        <di:waypoint x="1770" y="420" />
+        <di:waypoint x="1820" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_022_di" bpmnElement="Flow_022">
+        <di:waypoint x="1920" y="420" />
+        <di:waypoint x="1970" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_018_di" bpmnElement="Flow_018">
+        <di:waypoint x="2070" y="420" />
+        <di:waypoint x="2130" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1o32ig6_di" bpmnElement="Flow_1o32ig6">
+        <di:waypoint x="2180" y="420" />
+        <di:waypoint x="2240" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2190" y="402" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1w2b865_di" bpmnElement="Flow_1w2b865">
+        <di:waypoint x="2155" y="445" />
+        <di:waypoint x="2155" y="610" />
+        <di:waypoint x="1200" y="610" />
+        <di:waypoint x="1200" y="285" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2161" y="455" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ql0n6a_di" bpmnElement="Flow_0ql0n6a">
+        <di:waypoint x="2340" y="420" />
+        <di:waypoint x="2400" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_021_di" bpmnElement="Flow_021">
+        <di:waypoint x="2500" y="420" />
+        <di:waypoint x="2562" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_022_di" bpmnElement="DataOutputAssociation_022">
+        <di:waypoint x="2330" y="460" />
+        <di:waypoint x="2355" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_1w7ap6j_di" bpmnElement="DataInputAssociation_1w7ap6j">
+        <di:waypoint x="2388" y="505" />
+        <di:waypoint x="2410" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_023_di" bpmnElement="DataOutputAssociation_023">
+        <di:waypoint x="2450" y="460" />
+        <di:waypoint x="2450" y="495" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Kandidat_di" bpmnElement="Pool_Kandidat" isHorizontal="true">
+        <dc:Bounds x="1140" y="40" width="1000" height="60" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_KI_di" bpmnElement="Pool_KI" isHorizontal="true">
+        <dc:Bounds x="560" y="700" width="340" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="MF_SkillAbfrage_di" bpmnElement="MF_SkillAbfrage">
+        <di:waypoint x="1320" y="220" />
+        <di:waypoint x="1320" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1246" y="150" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Skills_di" bpmnElement="MF_Skills">
+        <di:waypoint x="1470" y="100" />
+        <di:waypoint x="1470" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1476" y="150" width="28" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_ProfilZurBestaetigung_di" bpmnElement="MF_ProfilZurBestaetigung">
+        <di:waypoint x="1870" y="380" />
+        <di:waypoint x="1870" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1786" y="230" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Profilbestaetigung_di" bpmnElement="MF_Profilbestaetigung">
+        <di:waypoint x="2020" y="100" />
+        <di:waypoint x="2020" y="380" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2026" y="230" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_024_di" bpmnElement="MessageFlow_024">
+        <di:waypoint x="665" y="460" />
+        <di:waypoint x="665" y="700" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="584" y="670" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_025_di" bpmnElement="MessageFlow_025">
+        <di:waypoint x="820" y="700" />
+        <di:waypoint x="820" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="RT_CVSkills_di" bpmnElement="RT_CVSkills" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="770" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_CVSkillsEmpfangen_di" bpmnElement="Flow_CVSkillsEmpfangen">
+        <di:waypoint x="870" y="420" />
+        <di:waypoint x="905" y="420" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

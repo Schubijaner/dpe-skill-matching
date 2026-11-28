@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Job Skill Matcher</title>
+    <style>
+        body { font-family: sans-serif; max-width: 640px; margin: 2em auto; padding: 0 1em; }
+        label { display: block; margin-top: 0.8em; }
+        input { width: 100%; padding: 0.4em; box-sizing: border-box; }
+        button { margin-top: 1em; padding: 0.5em 1em; }
+        pre { background: #f2f2f2; padding: 0.8em; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<h1>Job Skill Matcher</h1>
+
+<h2>Skill-Profil erstellen</h2>
+<form id="formular">
+    <label>Name <input name="name" required></label>
+    <label>E-Mail <input name="email" type="email" required></label>
+    <label>Berufserfahrung (Jahre) <input name="berufserfahrungJahre" type="number" min="0" required></label>
+    <button type="submit">Skill-Profil erstellen</button>
+</form>
+<pre id="status">Noch keine Anfrage gesendet.</pre>
+
+<h2>Nachrichten an mich</h2>
+<button id="aktualisieren" disabled>Aktualisieren</button>
+<pre id="nachrichten">-</pre>
+
+<script>
+    let kandidatId = null;
+
+    // Formular an das Web-App-Backend schicken (legt Kandidat an und startet den Prozess)
+    document.getElementById("formular").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const daten = new FormData(event.target);
+        const antwort = await fetch("/resources/anfrage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: daten.get("name"),
+                email: daten.get("email"),
+                berufserfahrungJahre: Number(daten.get("berufserfahrungJahre"))
+            })
+        });
+        if (!antwort.ok) {
+            document.getElementById("status").textContent =
+                "Fehler beim Start (HTTP " + antwort.status + "). Details im Log der Web-App bzw. von CIB seven.";
+            return;
+        }
+        const ergebnis = await antwort.json();
+        kandidatId = ergebnis.kandidatId;
+        document.getElementById("status").textContent =
+            "Prozess gestartet. Kandidat-ID: " + ergebnis.kandidatId + ", Business Key: " + ergebnis.businessKey;
+        document.getElementById("aktualisieren").disabled = false;
+    });
+
+    // Nachrichten abholen, die der Prozess für den Kandidaten abgelegt hat
+    document.getElementById("aktualisieren").addEventListener("click", async () => {
+        const antwort = await fetch("/resources/anfrage/" + kandidatId + "/nachrichten");
+        document.getElementById("nachrichten").textContent = JSON.stringify(await antwort.json(), null, 2);
+    });
+</script>
+</body>
+</html>

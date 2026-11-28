@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_RollenMatching" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.51.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.21.0">
+  <bpmn:collaboration id="Collaboration_RollenMatching">
+    <bpmn:participant id="Pool_RollenMatching" name="Stellen-Matching" processRef="rollenMatchingProzess" />
+    <bpmn:participant id="Pool_Stellenmarkt" name="Stellenmarkt-System" />
+    <bpmn:messageFlow id="MessageFlow_014" name="Matching-Anfrage" sourceRef="ST_MatchingAnfrage" targetRef="Pool_Stellenmarkt" />
+    <bpmn:messageFlow id="Flow_0blsyg6" sourceRef="Pool_Stellenmarkt" targetRef="Activity_1p98fi4" />
+    <bpmn:textAnnotation id="TextAnnotation_05pi054">
+      <bpmn:text>Stellenmarkt-System: DB welche Stellen mit entsprechenden Soll-Skill Profilen enthält.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_01zarpq" associationDirection="None" sourceRef="TextAnnotation_05pi054" targetRef="Pool_Stellenmarkt" />
+    <bpmn:textAnnotation id="TA_JMS">
+      <bpmn:text>Asynchroner Versand per JMS</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_001" sourceRef="ST_MatchingAnfrage" targetRef="TA_JMS" />
+  </bpmn:collaboration>
+  <bpmn:process id="rollenMatchingProzess" name="Stellen-Matching" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:laneSet id="LaneSet_rollenMatchingProzess">
+      <bpmn:lane id="Lane_Plattform" name="Skill-Matcher-Plattform">
+        <bpmn:flowNodeRef>Start_RollenMatching</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_MatchingAnfrage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Passend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Gefunden</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Keine</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_1p98fi4</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_RollenMatching" name="Stellen-Matching gestartet">
+      <bpmn:outgoing>Flow_003</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="ST_MatchingAnfrage" name="Matching-Anfrage senden" camunda:expression="${true}">
+      <bpmn:documentation>Integrationsübergang (grün): Nachricht geht per JMS-Queue an die Integrationsschicht (Camel). Technische Umsetzung des JMS-Versands folgt mit der Messaging-Vorlesung – bis dahin Platzhalter-Ausdruck.</bpmn:documentation>
+      <bpmn:incoming>Flow_003</bpmn:incoming>
+      <bpmn:outgoing>Flow_0ilx5lm</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="GW_Passend" name="Passende Stellen gefunden?">
+      <bpmn:incoming>Flow_0uygrxv</bpmn:incoming>
+      <bpmn:outgoing>Flow_011</bpmn:outgoing>
+      <bpmn:outgoing>Flow_012</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Gefunden" name="Passende Stellen gefunden">
+      <bpmn:incoming>Flow_011</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="End_Keine" name="Keine passenden Stellen gefunden">
+      <bpmn:incoming>Flow_012</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_003" sourceRef="Start_RollenMatching" targetRef="ST_MatchingAnfrage" />
+    <bpmn:sequenceFlow id="Flow_011" name="Ja" sourceRef="GW_Passend" targetRef="End_Gefunden">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${passendeRollenGefunden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_012" name="Nein" sourceRef="GW_Passend" targetRef="End_Keine">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!passendeRollenGefunden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_0ilx5lm" sourceRef="ST_MatchingAnfrage" targetRef="Activity_1p98fi4" />
+    <bpmn:receiveTask id="Activity_1p98fi4" name="Stellen empfangen" messageRef="Message_Rollenvorschlaege">
+      <bpmn:extensionElements>
+        <camunda:executionListener event="end">
+          <camunda:script scriptFormat="JavaScript">var stellen = S(execution.getVariable("rollenvorschlaege"), "application/json");
+execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0);</camunda:script>
+        </camunda:executionListener>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0ilx5lm</bpmn:incoming>
+      <bpmn:outgoing>Flow_0uygrxv</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:sequenceFlow id="Flow_0uygrxv" sourceRef="Activity_1p98fi4" targetRef="GW_Passend" />
+    <bpmn:textAnnotation id="TA_Antwort">
+      <bpmn:text>Antwort per JMS</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_1yi9b0l" sourceRef="TA_Antwort" targetRef="Activity_1p98fi4" />
+  </bpmn:process>
+  <bpmn:message id="Message_Rollenvorschlaege" name="Rollenvorschlaege" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_RollenMatching">
+      <bpmndi:BPMNShape id="Pool_RollenMatching_di" bpmnElement="Pool_RollenMatching" isHorizontal="true">
+        <dc:Bounds x="140" y="240" width="1070" height="400" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Plattform_di" bpmnElement="Lane_Plattform" isHorizontal="true">
+        <dc:Bounds x="170" y="240" width="1040" height="400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TA_Antwort_di" bpmnElement="TA_Antwort">
+        <dc:Bounds x="690" y="260" width="262" height="40" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_RollenMatching_di" bpmnElement="Start_RollenMatching">
+        <dc:Bounds x="222" y="352" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="200" y="393" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_MatchingAnfrage_di" bpmnElement="ST_MatchingAnfrage" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="320" y="330" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Passend_di" bpmnElement="GW_Passend" isMarkerVisible="true">
+        <dc:Bounds x="955" y="345" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="937" y="300" width="86" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Gefunden_di" bpmnElement="End_Gefunden">
+        <dc:Bounds x="1072" y="352" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1047" y="393" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Keine_di" bpmnElement="End_Keine">
+        <dc:Bounds x="1072" y="472" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1047" y="513" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1sh8g02_di" bpmnElement="Activity_1p98fi4" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="560" y="330" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_1yi9b0l_di" bpmnElement="Association_1yi9b0l">
+        <di:waypoint x="751" y="300" />
+        <di:waypoint x="645" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_003_di" bpmnElement="Flow_003">
+        <di:waypoint x="258" y="370" />
+        <di:waypoint x="320" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_011_di" bpmnElement="Flow_011">
+        <di:waypoint x="1005" y="370" />
+        <di:waypoint x="1072" y="370" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1017" y="350" width="12" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_012_di" bpmnElement="Flow_012">
+        <di:waypoint x="980" y="395" />
+        <di:waypoint x="980" y="490" />
+        <di:waypoint x="1072" y="490" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="988" y="399" width="23" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ilx5lm_di" bpmnElement="Flow_0ilx5lm">
+        <di:waypoint x="420" y="370" />
+        <di:waypoint x="560" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0uygrxv_di" bpmnElement="Flow_0uygrxv">
+        <di:waypoint x="660" y="370" />
+        <di:waypoint x="955" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Stellenmarkt_di" bpmnElement="Pool_Stellenmarkt" isHorizontal="true">
+        <dc:Bounds x="300" y="120" width="400" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1x6ld3r" bpmnElement="TextAnnotation_05pi054">
+        <dc:Bounds x="800" y="80" width="256" height="43" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TA_JMS_di" bpmnElement="TA_JMS">
+        <dc:Bounds x="220" y="470" width="252" height="40" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_01zarpq_di" bpmnElement="Association_01zarpq">
+        <di:waypoint x="820" y="123" />
+        <di:waypoint x="700" y="146" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_001_di" bpmnElement="Association_001">
+        <di:waypoint x="370" y="410" />
+        <di:waypoint x="293" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_014_di" bpmnElement="MessageFlow_014">
+        <di:waypoint x="370" y="330" />
+        <di:waypoint x="370" y="180" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="385" y="192" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0blsyg6_di" bpmnElement="Flow_0blsyg6">
+        <di:waypoint x="610" y="180" />
+        <di:waypoint x="610" y="330" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

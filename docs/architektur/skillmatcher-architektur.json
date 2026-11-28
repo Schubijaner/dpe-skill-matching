@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Job Skill Matcher – Systemarchitektur",
+    "description": "Microservice-Architektur des Karriereplanungsprozesses (01) mit seinen Aufrufaktivitäten 03 Skill-Profilerstellung, 04 Stellen-Matching und 05 Roadmap-Erstellung.",
+    "locale": "de",
+    "default_context": "Skill-Matcher-Plattform",
+    "viewBox": [1390, 830],
+    "views": [
+      {
+        "id": "start",
+        "label": "Start & Kandidatendaten (01)",
+        "focus": ["webapp", "idp", "cib", "kandidaten", "smdb"],
+        "note": "Eingeloggter Kandidat startet 01 per REST /message; Kandidatendaten werden geladen, bei Kontolöschung gelöscht."
+      },
+      {
+        "id": "skillprofil",
+        "label": "Skill-Profilerstellung (03)",
+        "focus": ["webapp", "cib", "skillprofil", "openai", "smdb"],
+        "note": "CV-Analyse über den KI-Analysedienst (OpenAI), sonst manuelle Skills per Nachricht; Normalisieren, Berechnen und Speichern im Skill-Profil-Service."
+      },
+      {
+        "id": "bewerben",
+        "label": "Pfad Bewerben (04)",
+        "focus": ["cib", "artemis", "camel", "datei", "tabelle", "backend", "webapp", "arbeitgeber"],
+        "note": "JMS-Anfrage → Camel routet nach Berufsfeld (IT → Dateisystem/XML, sonst DB-Tabelle); Antwort-Queue → Camel → REST /message; Bewerbung an den Arbeitgeber."
+      },
+      {
+        "id": "weiterentwickeln",
+        "label": "Pfad Weiterentwickeln (05)",
+        "focus": ["cib", "rollenkatalog", "rkdb", "roadmap", "openai", "smdb", "webapp"],
+        "note": "Entwicklungsrollen aus dem Rollenkatalog; je Zielrolle eine Roadmap-Erstellung (Mehrfachinstanz); die Roadmap-Schritte (Kurse, Zertifizierungen, Praxisprojekte) schlägt der KI-Analysedienst (OpenAI) vor."
+      }
+    ]
+  },
+  "components": [
+    {"id": "webapp", "type": "frontend", "label": "Web-App", "sublabel": "Kandidat · Account", "pos": [30, 330], "size": [170, 56]},
+    {"id": "enginedb", "type": "database", "label": "Engine-DB", "sublabel": "MySQL · Runtime & Historie", "pos": [30, 640], "size": [170, 56]},
+
+    {"id": "idp", "type": "security", "label": "Benutzerkontoverwaltung", "sublabel": "IdP · Login & Konten", "pos": [290, 40], "size": [200, 56]},
+    {"id": "cib", "type": "backend", "label": "CIB seven", "sublabel": "Prozess-Engine · Delegates", "pos": [290, 170], "size": [200, 330],
+     "details": ["01 Karriereplanungsprozess", "↳ 03 Skill-Profilerstellung", "↳ 04 Stellen-Matching", "↳ 05 Roadmap-Erstellung (MI)"]},
+
+    {"id": "kandidaten", "type": "backend", "label": "Kandidaten-Service", "sublabel": "Kandidatendaten laden/löschen", "pos": [600, 40], "size": [200, 56]},
+    {"id": "skillprofil", "type": "backend", "label": "Skill-Profil-Service", "sublabel": "normalisieren · berechnen", "pos": [600, 140], "size": [200, 56]},
+    {"id": "roadmap", "type": "backend", "label": "Roadmap-Service", "sublabel": "Lücken · Empfehlungen · Roadmaps", "pos": [600, 240], "size": [200, 56]},
+    {"id": "rollenkatalog", "type": "backend", "label": "Rollenkatalog-Service", "sublabel": "Entwicklungsrollen ermitteln", "pos": [600, 340], "size": [200, 56]},
+    {"id": "artemis", "type": "messagebus", "label": "JMS-Broker", "sublabel": "ActiveMQ Artemis · Queues", "pos": [600, 520], "size": [200, 56]},
+    {"id": "camel", "type": "messagebus", "label": "Camel-Integration", "sublabel": "Content-Based Routing · JSON↔XML", "pos": [600, 640], "size": [200, 56]},
+
+    {"id": "smdb", "type": "database", "label": "Skill-Matcher-DB", "sublabel": "MySQL · Profile & Roadmaps", "pos": [890, 110], "size": [180, 96]},
+    {"id": "rkdb", "type": "database", "label": "Rollenkatalog", "sublabel": "MySQL · Rollen & Skills", "pos": [890, 340], "size": [180, 56]},
+
+    {"id": "openai", "type": "external", "label": "OpenAI", "sublabel": "KI-Analysedienst · LLM", "brand": "openai", "pos": [1150, 50], "size": [210, 150]},
+    {"id": "backend", "type": "external", "label": "Stellenmarkt-Backend", "sublabel": "beantwortet Matching-Anfragen", "pos": [1150, 412], "size": [210, 56]},
+    {"id": "datei", "type": "database", "label": "Stellen-Ablage IT", "sublabel": "Dateisystem · XML", "pos": [1150, 510], "size": [210, 56]},
+    {"id": "tabelle", "type": "database", "label": "Stellen-Tabelle", "sublabel": "DB-Tabelle · übrige Felder", "pos": [1150, 600], "size": [210, 56]},
+    {"id": "arbeitgeber", "type": "external", "label": "Arbeitgeber", "sublabel": "empfängt Bewerbung", "pos": [1150, 720], "size": [210, 56]}
+  ],
+  "boundaries": [
+    {"kind": "region", "label": "Browser", "wraps": ["webapp"], "pad": 14},
+    {"kind": "region", "label": "Extern", "wraps": ["idp"], "pad": 14},
+    {"kind": "region", "label": "SaaS", "wraps": ["openai"], "pad": 14},
+    {"kind": "region", "label": "Stellenmarkt-System", "wraps": ["backend", "datei", "tabelle"], "pad": 14},
+    {"kind": "region", "label": "Extern", "wraps": ["arbeitgeber"], "pad": 14}
+  ],
+  "connections": [
+    {"from": "webapp", "to": "idp", "label": "OIDC-Login", "variant": "security", "pts": [[200, 338], [245, 338], [245, 68], [290, 68]]},
+    {"from": "webapp", "to": "cib", "label": "REST /message", "variant": "emphasis", "pts": [[200, 356], [290, 356]]},
+    {"from": "cib", "to": "webapp", "label": "Vorschläge", "variant": "dashed", "labelDy": 4, "pts": [[290, 376], [200, 376]]},
+    {"from": "cib", "to": "idp", "label": "Konto löschen", "variant": "security", "pts": [[390, 170], [390, 96]]},
+    {"from": "cib", "to": "enginedb", "label": "JDBC", "pts": [[330, 500], [330, 668], [200, 668]]},
+
+    {"from": "cib", "to": "kandidaten", "label": "REST", "variant": "emphasis", "pts": [[490, 185], [525, 185], [525, 68], [600, 68]]},
+    {"from": "cib", "to": "skillprofil", "label": "REST", "variant": "emphasis", "labelSegment": 2, "pts": [[490, 205], [560, 205], [560, 168], [600, 168]]},
+    {"from": "cib", "to": "roadmap", "label": "REST", "variant": "emphasis", "pts": [[490, 268], [600, 268]]},
+    {"from": "cib", "to": "rollenkatalog", "label": "REST", "variant": "emphasis", "pts": [[490, 368], [600, 368]]},
+
+    {"from": "kandidaten", "to": "smdb", "label": "SQL", "pts": [[800, 68], [845, 68], [845, 132], [890, 132]]},
+    {"from": "skillprofil", "to": "smdb", "label": "SQL", "labelSegment": 0, "pts": [[800, 176], [845, 176], [845, 158], [890, 158]]},
+    {"from": "roadmap", "to": "smdb", "label": "SQL", "pts": [[800, 250], [845, 250], [845, 186], [890, 186]]},
+    {"from": "rollenkatalog", "to": "rkdb", "label": "SQL", "pts": [[800, 368], [890, 368]]},
+
+    {"from": "skillprofil", "to": "openai", "label": "REST · CV-Skills", "pts": [[800, 150], [865, 150], [865, 90], [1150, 90]]},
+    {"from": "roadmap", "to": "openai", "label": "REST · Lernempfehlungen", "pts": [[800, 285], [1110, 285], [1110, 170], [1150, 170]]},
+
+    {"from": "cib", "to": "artemis", "label": "JMS anfrage", "variant": "dashed", "pts": [[490, 470], [545, 470], [545, 535], [600, 535]]},
+    {"from": "backend", "to": "artemis", "label": "JMS antwort", "variant": "dashed", "pts": [[1150, 440], [1090, 440], [1090, 548], [800, 548]]},
+    {"from": "artemis", "to": "camel", "label": "consume", "variant": "dashed", "pts": [[700, 576], [700, 640]]},
+    {"from": "camel", "to": "datei", "label": "XML · IT", "labelDx": -40, "pts": [[800, 650], [1105, 650], [1105, 538], [1150, 538]]},
+    {"from": "camel", "to": "tabelle", "label": "SQL · sonst", "labelDx": 40, "pts": [[800, 676], [1125, 676], [1125, 628], [1150, 628]]},
+    {"from": "camel", "to": "cib", "label": "REST /message", "variant": "emphasis", "pts": [[600, 668], [460, 668], [460, 500]]},
+
+    {"from": "cib", "to": "arbeitgeber", "label": "Bewerbung", "pts": [[420, 500], [420, 800], [1255, 800], [1255, 776]]}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Umfang: Hauptprozess 01",
+      "items": [
+        "CIB seven führt 01 aus und ruft 03, 04 und 05 (Mehrfachinstanz je Zielrolle) als Aufrufaktivitäten auf",
+        "Delegates rufen die Fach-Services per REST: Kandidat, Skill-Profil, Roadmap, Rollenkatalog",
+        "Black-Box-Pools → externe Systeme: KI-Analysedienst (umgesetzt mit OpenAI), Stellenmarkt, Arbeitgeber, Benutzerkontoverwaltung",
+        "Kandidat ist externer Akteur: Web-App sendet Eingaben als Nachricht (REST /message, Business Key)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Integration (04 Stellen-Matching)",
+      "items": [
+        "Sende-Aufgabe → Queue skillmatcher.matching.anfrage → Camel",
+        "Camel routet nach wunschbereich: IT → Dateisystem (XML), sonst → DB-Tabelle",
+        "Stellenmarkt antwortet auf skillmatcher.matching.antwort → Camel → /message",
+        "Camel korreliert die Antwort per Business Key mit der Empfangsaufgabe „Stellen empfangen“"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Prozess → Services",
+      "items": [
+        "01 Karriereplanung: Kandidaten, Rollenkatalog, Benutzerkontoverwaltung, Arbeitgeber",
+        "03 Skill-Profilerstellung: Skill-Profil-Service, OpenAI (CV-Skills)",
+        "04 Stellen-Matching: JMS-Broker, Camel, Stellenmarkt-System",
+        "05 Roadmap-Erstellung: Roadmap-Service, OpenAI (Lernempfehlungen)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Offene Entscheidungen",
+      "items": [
+        "Wie erreichen Vorschläge und Roadmaps die Web-App: Polling, Push oder E-Mail?",
+        "Delegates als REST-Clients oder Logik direkt in der Engine (ein Deployment)?",
+        "Eine MySQL-Instanz mit Schemas oder Datenbank je Service",
+        "Kanal für die Bewerbung an den Arbeitgeber (E-Mail, Portal-API)"
+      ]
+    }
+  ]
+}

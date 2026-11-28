@@ -1,0 +1,770 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Karriereplanung" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.51.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.21.0">
+  <bpmn:collaboration id="Collaboration_Karriereplanung">
+    <bpmn:participant id="Pool_Karriereplanung" name="Karriereplanungsprozess" processRef="karriereplanungsprozess" />
+    <bpmn:participant id="Pool_Kandidat" name="Kandidat" />
+    <bpmn:participant id="Pool_Arbeitgeber" name="Arbeitgeber" />
+    <bpmn:participant id="Pool_KI" name="KI-Analysedienst" />
+    <bpmn:participant id="Pool_Stellenmarkt" name="Stellenmarkt-System" />
+    <bpmn:participant id="Pool_Konto" name="Benutzerkontoverwaltung" />
+    <bpmn:messageFlow id="MF_Start" name="Skill-Profilerstellung starten (optional mit CV)" sourceRef="Pool_Kandidat" targetRef="Start_Karriereplanung" />
+    <bpmn:messageFlow id="MF_SkillAbfrage" name="Skill-Abfrage" sourceRef="CA_SkillProfil" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_Skills" name="Skills" sourceRef="Pool_Kandidat" targetRef="CA_SkillProfil" />
+    <bpmn:messageFlow id="MF_ProfilZurBestaetigung" name="Skill-Profil zur Bestätigung" sourceRef="CA_SkillProfil" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_Profilbestaetigung" name="Profilbestätigung" sourceRef="Pool_Kandidat" targetRef="CA_SkillProfil" />
+    <bpmn:messageFlow id="MF_Karriereziel" name="Karriereziel" sourceRef="Pool_Kandidat" targetRef="RT_Karriereziel" />
+    <bpmn:messageFlow id="MF_Stellenvorschlaege" name="Stellenvorschläge" sourceRef="ST_Stellenvorschlaege" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_Zielstellenauswahl" name="Zielstellenauswahl" sourceRef="Pool_Kandidat" targetRef="RT_Zielstelle" />
+    <bpmn:messageFlow id="MF_Bewerbung" name="Bewerbung" sourceRef="ST_Bewerbung" targetRef="Pool_Arbeitgeber" />
+    <bpmn:messageFlow id="MF_Entwicklungsrollen" name="Entwicklungsrollen" sourceRef="ST_Entwicklungsrollen" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_Zielrollenauswahl" name="Zielrollenauswahl" sourceRef="Pool_Kandidat" targetRef="RT_Zielrollen" />
+    <bpmn:messageFlow id="MF_Roadmaps" name="Roadmaps" sourceRef="ST_Roadmaps" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_RoadmapFreigabe" name="Roadmap-Freigabe" sourceRef="Pool_Kandidat" targetRef="RT_RoadmapFreigabe" />
+    <bpmn:messageFlow id="MessageFlow_023" name="Analyseanfrage" sourceRef="CA_SkillProfil" targetRef="Pool_KI" />
+    <bpmn:messageFlow id="MessageFlow_024" name="Extrahierte Skills" sourceRef="Pool_KI" targetRef="CA_SkillProfil" />
+    <bpmn:messageFlow id="MessageFlow_026" name="Matching-Anfrage" sourceRef="CA_RollenMatching" targetRef="Pool_Stellenmarkt" />
+    <bpmn:messageFlow id="MessageFlow_027" name="Rollenvorschläge" sourceRef="Pool_Stellenmarkt" targetRef="CA_RollenMatching" />
+    <bpmn:messageFlow id="MF_Empfehlungsanfrage" name="Empfehlungsanfrage" sourceRef="CA_Roadmap" targetRef="Pool_KI" />
+    <bpmn:messageFlow id="MF_Lernempfehlungen" name="Lernempfehlungen" sourceRef="Pool_KI" targetRef="CA_Roadmap" />
+    <bpmn:messageFlow id="MessageFlow_025" name="Kontolöschung" sourceRef="Pool_Konto" targetRef="Start_Kontoloeschung" />
+  </bpmn:collaboration>
+  <bpmn:process id="karriereplanungsprozess" name="Karriereplanungsprozess" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:laneSet id="LaneSet_karriereplanungsprozess">
+      <bpmn:lane id="Lane_Plattform" name="Skill-Matcher-Plattform">
+        <bpmn:flowNodeRef>Start_Karriereplanung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_KandidatLaden</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_SkillProfil</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RT_Karriereziel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Karriereziel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_RollenMatching</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Rollen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_KeinRollenvorschlag</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_Stellenvorschlaege</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RT_Zielstelle</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_Bewerbung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Bewerbung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_RollenErmitteln</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_Entwicklungsrollen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RT_Zielrollen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CA_Roadmap</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_Roadmaps</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RT_RoadmapFreigabe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Roadmaps</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Roadmap</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ESP_Kontoloeschung</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:dataObject id="DataObject_DO_SkillProfil" />
+    <bpmn:dataObject id="DataObject_DO_Roadmaps" isCollection="true" />
+    <bpmn:dataObjectReference id="DO_SkillProfil" name="Skill-Profil" dataObjectRef="DataObject_DO_SkillProfil" />
+    <bpmn:dataObjectReference id="DO_Roadmaps" name="Roadmaps" dataObjectRef="DataObject_DO_Roadmaps" />
+    <bpmn:dataStoreReference id="DS_SkillMatcher" name="Skill-Matcher-Datenbank" />
+    <bpmn:dataStoreReference id="DS_Rollenkatalog" name="Rollenkatalog" />
+    <bpmn:dataStoreReference id="DS_SkillMatcher_Loeschung" name="Skill-Matcher-Datenbank" />
+    <bpmn:startEvent id="Start_Karriereplanung" name="Skill-Profilerstellung angefordert">
+      <bpmn:outgoing>Flow_001</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_Start" messageRef="Message_SkillProfilerstellungAngefordert" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="ST_KandidatLaden" name="Kandidatendaten laden">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId;</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">GET</camunda:inputParameter>
+            <camunda:outputParameter name="kandidatAsString">${response}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:executionListener event="end">
+          <camunda:script scriptFormat="JavaScript">var kandidat = S(execution.getVariable("kandidatAsString"), "application/json");
+execution.setVariable("berufserfahrungJahre", kandidat.prop("berufserfahrungJahre").numberValue());
+var cv = kandidat.prop("cvDokumentUrl");
+execution.setVariable("cvVorhanden", !cv.isNull());
+execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</camunda:script>
+        </camunda:executionListener>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_001</bpmn:incoming>
+      <bpmn:outgoing>Flow_002</bpmn:outgoing>
+      <bpmn:property id="Property_DIA_Laden" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInputAssociation_Laden">
+        <bpmn:sourceRef>DS_SkillMatcher</bpmn:sourceRef>
+        <bpmn:targetRef>Property_DIA_Laden</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="CA_SkillProfil" name="Skill-Profilerstellung" calledElement="skillProfilerstellungProzess">
+      <bpmn:extensionElements>
+        <camunda:in businessKey="#{execution.processBusinessKey}" />
+        <camunda:in source="kandidatId" target="kandidatId" />
+        <camunda:in source="berufserfahrungJahre" target="berufserfahrungJahre" />
+        <camunda:in source="cvVorhanden" target="cvVorhanden" />
+        <camunda:in source="cvDokumentUrl" target="cvDokumentUrl" />
+        <camunda:out source="skillProfilId" target="skillProfilId" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_002</bpmn:incoming>
+      <bpmn:outgoing>Flow_003</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_017">
+        <bpmn:targetRef>DS_SkillMatcher</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_018">
+        <bpmn:targetRef>DO_SkillProfil</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:callActivity>
+    <bpmn:receiveTask id="RT_Karriereziel" name="Karriereziel empfangen" messageRef="Message_Karriereziel">
+      <bpmn:incoming>Flow_003</bpmn:incoming>
+      <bpmn:outgoing>Flow_004</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="GW_Karriereziel" name="Karriereziel?">
+      <bpmn:incoming>Flow_004</bpmn:incoming>
+      <bpmn:outgoing>Flow_005</bpmn:outgoing>
+      <bpmn:outgoing>Flow_020</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:callActivity id="CA_RollenMatching" name="Stellen-Matching" calledElement="rollenMatchingProzess">
+      <bpmn:extensionElements>
+        <camunda:in businessKey="#{execution.processBusinessKey}" />
+        <camunda:in source="kandidatId" target="kandidatId" />
+        <camunda:in source="skillProfilId" target="skillProfilId" />
+        <camunda:in source="wunschbereich" target="wunschbereich" />
+        <camunda:out source="passendeRollenGefunden" target="passendeRollenGefunden" />
+        <camunda:out source="rollenvorschlaege" target="rollenvorschlaege" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_005</bpmn:incoming>
+      <bpmn:outgoing>Flow_006</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:exclusiveGateway id="GW_Rollen" name="Passende Stellen gefunden?">
+      <bpmn:incoming>Flow_006</bpmn:incoming>
+      <bpmn:outgoing>Flow_007</bpmn:outgoing>
+      <bpmn:outgoing>Flow_008</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_KeinRollenvorschlag" name="Kein Stellenvorschlag möglich">
+      <bpmn:incoming>Flow_008</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="ST_Stellenvorschlaege" name="Stellenvorschläge übermitteln">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId + "/nachrichten/stellenvorschlaege";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">execution.getVariable("rollenvorschlaege").toString();</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_007</bpmn:incoming>
+      <bpmn:outgoing>Flow_009</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="RT_Zielstelle" name="Zielstellenauswahl empfangen" messageRef="Message_Zielstellenauswahl">
+      <bpmn:incoming>Flow_009</bpmn:incoming>
+      <bpmn:outgoing>Flow_010</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:sendTask id="ST_Bewerbung" name="Bewerbung versenden" camunda:expression="${true}">
+      <bpmn:documentation>Integrationsübergang (grün): Nachricht geht per JMS-Queue an die Integrationsschicht (Camel). Technische Umsetzung des JMS-Versands folgt mit der Messaging-Vorlesung – bis dahin Platzhalter-Ausdruck.</bpmn:documentation>
+      <bpmn:incoming>Flow_010</bpmn:incoming>
+      <bpmn:outgoing>Flow_011</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_Bewerbung" name="Bewerbung versendet">
+      <bpmn:incoming>Flow_011</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="ST_RollenErmitteln" name="Entwicklungsrollen ermitteln">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">var skillProfilId = execution.getVariable("skillProfilId");
+"http://host.docker.internal:8084/resources/rollen?skillProfilId=" + skillProfilId;</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">GET</camunda:inputParameter>
+            <camunda:outputParameter name="entwicklungsrollen">${response}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_020</bpmn:incoming>
+      <bpmn:outgoing>Flow_021</bpmn:outgoing>
+      <bpmn:property id="Property_DIA_Rollenkatalog" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DataInputAssociation_Rollenkatalog">
+        <bpmn:sourceRef>DS_Rollenkatalog</bpmn:sourceRef>
+        <bpmn:targetRef>Property_DIA_Rollenkatalog</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="ST_Entwicklungsrollen" name="Entwicklungsrollen übermitteln">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId + "/nachrichten/entwicklungsrollen";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">execution.getVariable("entwicklungsrollen").toString();</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_021</bpmn:incoming>
+      <bpmn:incoming>Flow_027</bpmn:incoming>
+      <bpmn:outgoing>Flow_022</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="RT_Zielrollen" name="Zielrollenauswahl empfangen" messageRef="Message_Zielrollenauswahl">
+      <bpmn:incoming>Flow_022</bpmn:incoming>
+      <bpmn:outgoing>Flow_023</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:callActivity id="CA_Roadmap" name="Roadmap-Erstellung" calledElement="roadmapErstellungProzess">
+      <bpmn:extensionElements>
+        <camunda:in businessKey="#{execution.processBusinessKey}" />
+        <camunda:in source="kandidatId" target="kandidatId" />
+        <camunda:in source="skillProfilId" target="skillProfilId" />
+        <camunda:in source="zielrolle" target="zielrolle" />
+        <camunda:in source="berufserfahrungJahre" target="berufserfahrungJahre" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_023</bpmn:incoming>
+      <bpmn:outgoing>Flow_024</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="DataOutputAssociation_Roadmaps">
+        <bpmn:targetRef>DO_Roadmaps</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:multiInstanceLoopCharacteristics camunda:collection="${S(zielrollen).elements()}" camunda:elementVariable="zielrolle" />
+    </bpmn:callActivity>
+    <bpmn:sendTask id="ST_Roadmaps" name="Roadmaps übermitteln">
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">
+              <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId + "/nachrichten/roadmaps";</camunda:script>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_024</bpmn:incoming>
+      <bpmn:outgoing>Flow_025</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="RT_RoadmapFreigabe" name="Roadmap-Freigabe empfangen" messageRef="Message_RoadmapFreigabe">
+      <bpmn:incoming>Flow_025</bpmn:incoming>
+      <bpmn:outgoing>Flow_026</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="GW_Roadmaps" name="Roadmaps akzeptiert?">
+      <bpmn:incoming>Flow_026</bpmn:incoming>
+      <bpmn:outgoing>Flow_027</bpmn:outgoing>
+      <bpmn:outgoing>Flow_028</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Roadmap" name="Roadmaps freigegeben">
+      <bpmn:incoming>Flow_028</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_001" sourceRef="Start_Karriereplanung" targetRef="ST_KandidatLaden" />
+    <bpmn:sequenceFlow id="Flow_002" sourceRef="ST_KandidatLaden" targetRef="CA_SkillProfil" />
+    <bpmn:sequenceFlow id="Flow_003" sourceRef="CA_SkillProfil" targetRef="RT_Karriereziel" />
+    <bpmn:sequenceFlow id="Flow_004" sourceRef="RT_Karriereziel" targetRef="GW_Karriereziel" />
+    <bpmn:sequenceFlow id="Flow_005" name="Bewerben" sourceRef="GW_Karriereziel" targetRef="CA_RollenMatching">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${karriereziel == 'BEWERBEN'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_020" name="Weiterentwickeln" sourceRef="GW_Karriereziel" targetRef="ST_RollenErmitteln">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${karriereziel == 'WEITERENTWICKELN'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_006" sourceRef="CA_RollenMatching" targetRef="GW_Rollen" />
+    <bpmn:sequenceFlow id="Flow_007" name="Ja" sourceRef="GW_Rollen" targetRef="ST_Stellenvorschlaege">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${passendeRollenGefunden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_008" name="Nein" sourceRef="GW_Rollen" targetRef="End_KeinRollenvorschlag">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!passendeRollenGefunden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_009" sourceRef="ST_Stellenvorschlaege" targetRef="RT_Zielstelle" />
+    <bpmn:sequenceFlow id="Flow_010" sourceRef="RT_Zielstelle" targetRef="ST_Bewerbung" />
+    <bpmn:sequenceFlow id="Flow_011" sourceRef="ST_Bewerbung" targetRef="End_Bewerbung" />
+    <bpmn:sequenceFlow id="Flow_021" sourceRef="ST_RollenErmitteln" targetRef="ST_Entwicklungsrollen" />
+    <bpmn:sequenceFlow id="Flow_022" sourceRef="ST_Entwicklungsrollen" targetRef="RT_Zielrollen" />
+    <bpmn:sequenceFlow id="Flow_023" sourceRef="RT_Zielrollen" targetRef="CA_Roadmap" />
+    <bpmn:sequenceFlow id="Flow_024" sourceRef="CA_Roadmap" targetRef="ST_Roadmaps" />
+    <bpmn:sequenceFlow id="Flow_025" sourceRef="ST_Roadmaps" targetRef="RT_RoadmapFreigabe" />
+    <bpmn:sequenceFlow id="Flow_026" sourceRef="RT_RoadmapFreigabe" targetRef="GW_Roadmaps" />
+    <bpmn:sequenceFlow id="Flow_028" name="Ja" sourceRef="GW_Roadmaps" targetRef="End_Roadmap">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${roadmapsAkzeptiert}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_027" name="Nein" sourceRef="GW_Roadmaps" targetRef="ST_Entwicklungsrollen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!roadmapsAkzeptiert}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:subProcess id="ESP_Kontoloeschung" name="Kontolöschung" triggeredByEvent="true">
+      <bpmn:startEvent id="Start_Kontoloeschung" name="Kontolöschung empfangen">
+        <bpmn:outgoing>Flow_015</bpmn:outgoing>
+        <bpmn:messageEventDefinition messageRef="Message_Kontoloeschung" />
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="ST_DatenLoeschen" name="Kandidatendaten löschen">
+        <bpmn:extensionElements>
+          <camunda:connector>
+            <camunda:inputOutput>
+              <camunda:inputParameter name="url">
+                <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId;</camunda:script>
+              </camunda:inputParameter>
+              <camunda:inputParameter name="method">DELETE</camunda:inputParameter>
+            </camunda:inputOutput>
+            <camunda:connectorId>http-connector</camunda:connectorId>
+          </camunda:connector>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_015</bpmn:incoming>
+        <bpmn:outgoing>Flow_016</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="DataOutputAssociation_021">
+          <bpmn:targetRef>DS_SkillMatcher_Loeschung</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="End_DatenGeloescht" name="Kandidatendaten gelöscht">
+        <bpmn:incoming>Flow_016</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_015" sourceRef="Start_Kontoloeschung" targetRef="ST_DatenLoeschen" />
+      <bpmn:sequenceFlow id="Flow_016" sourceRef="ST_DatenLoeschen" targetRef="End_DatenGeloescht" />
+    </bpmn:subProcess>
+  </bpmn:process>
+  <bpmn:message id="Message_SkillProfilerstellungAngefordert" name="SkillProfilerstellungAngefordert" />
+  <bpmn:message id="Message_Karriereziel" name="Karriereziel" />
+  <bpmn:message id="Message_Zielstellenauswahl" name="Zielstellenauswahl" />
+  <bpmn:message id="Message_Zielrollenauswahl" name="Zielrollenauswahl" />
+  <bpmn:message id="Message_RoadmapFreigabe" name="RoadmapFreigabe" />
+  <bpmn:message id="Message_Kontoloeschung" name="Kontoloeschung" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_Karriereplanung">
+      <bpmndi:BPMNShape id="Pool_Karriereplanung_di" bpmnElement="Pool_Karriereplanung" isHorizontal="true">
+        <dc:Bounds x="130" y="200" width="2350" height="560" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Plattform_di" bpmnElement="Lane_Plattform" isHorizontal="true">
+        <dc:Bounds x="160" y="200" width="2320" height="560" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Karriereplanung_di" bpmnElement="Start_Karriereplanung">
+        <dc:Bounds x="202" y="312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="178" y="353" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_KandidatLaden_di" bpmnElement="ST_KandidatLaden">
+        <dc:Bounds x="280" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SkillMatcher_di" bpmnElement="DS_SkillMatcher">
+        <dc:Bounds x="305" y="470" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="296" y="525" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_SkillProfil_di" bpmnElement="CA_SkillProfil">
+        <dc:Bounds x="440" y="290" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DO_SkillProfil_di" bpmnElement="DO_SkillProfil">
+        <dc:Bounds x="592" y="420" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="583" y="475" width="54" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RT_Karriereziel_di" bpmnElement="RT_Karriereziel">
+        <dc:Bounds x="640" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Karriereziel_di" bpmnElement="GW_Karriereziel" isMarkerVisible="true">
+        <dc:Bounds x="780" y="305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="772" y="280" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_RollenMatching_di" bpmnElement="CA_RollenMatching">
+        <dc:Bounds x="880" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Rollen_di" bpmnElement="GW_Rollen" isMarkerVisible="true">
+        <dc:Bounds x="1060" y="305" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1045" y="265" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_KeinRollenvorschlag_di" bpmnElement="End_KeinRollenvorschlag">
+        <dc:Bounds x="1067" y="412" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1045" y="453" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_Stellenvorschlaege_di" bpmnElement="ST_Stellenvorschlaege">
+        <dc:Bounds x="1190" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RT_Zielstelle_di" bpmnElement="RT_Zielstelle">
+        <dc:Bounds x="1370" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_Bewerbung_di" bpmnElement="ST_Bewerbung" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="1750" y="290" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Bewerbung_di" bpmnElement="End_Bewerbung">
+        <dc:Bounds x="1912" y="312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1886" y="353" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_RollenErmitteln_di" bpmnElement="ST_RollenErmitteln">
+        <dc:Bounds x="830" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_Rollenkatalog_di" bpmnElement="DS_Rollenkatalog">
+        <dc:Bounds x="855" y="650" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="780" y="665" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_Entwicklungsrollen_di" bpmnElement="ST_Entwicklungsrollen">
+        <dc:Bounds x="990" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RT_Zielrollen_di" bpmnElement="RT_Zielrollen">
+        <dc:Bounds x="1130" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CA_Roadmap_di" bpmnElement="CA_Roadmap">
+        <dc:Bounds x="1270" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DO_Roadmaps_di" bpmnElement="DO_Roadmaps">
+        <dc:Bounds x="1390" y="640" width="36" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1433" y="655" width="52" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_Roadmaps_di" bpmnElement="ST_Roadmaps">
+        <dc:Bounds x="1480" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RT_RoadmapFreigabe_di" bpmnElement="RT_RoadmapFreigabe">
+        <dc:Bounds x="1620" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Roadmaps_di" bpmnElement="GW_Roadmaps" isMarkerVisible="true">
+        <dc:Bounds x="1780" y="555" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1765" y="520" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Roadmap_di" bpmnElement="End_Roadmap">
+        <dc:Bounds x="1892" y="562" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1860" y="603" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ESP_Kontoloeschung_di" bpmnElement="ESP_Kontoloeschung" isExpanded="true">
+        <dc:Bounds x="2120" y="440" width="320" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Kontoloeschung_di" bpmnElement="Start_Kontoloeschung">
+        <dc:Bounds x="2152" y="482" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2133" y="452" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_DatenLoeschen_di" bpmnElement="ST_DatenLoeschen">
+        <dc:Bounds x="2230" y="460" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_DatenGeloescht_di" bpmnElement="End_DatenGeloescht">
+        <dc:Bounds x="2372" y="482" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2348" y="523" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SkillMatcher_Loeschung_di" bpmnElement="DS_SkillMatcher_Loeschung">
+        <dc:Bounds x="2255" y="565" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2312" y="576" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_001_di" bpmnElement="Flow_001">
+        <di:waypoint x="238" y="330" />
+        <di:waypoint x="280" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_002_di" bpmnElement="Flow_002">
+        <di:waypoint x="380" y="330" />
+        <di:waypoint x="440" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_003_di" bpmnElement="Flow_003">
+        <di:waypoint x="560" y="330" />
+        <di:waypoint x="640" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_004_di" bpmnElement="Flow_004">
+        <di:waypoint x="740" y="330" />
+        <di:waypoint x="780" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_005_di" bpmnElement="Flow_005">
+        <di:waypoint x="830" y="330" />
+        <di:waypoint x="880" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="833" y="312" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_020_di" bpmnElement="Flow_020">
+        <di:waypoint x="805" y="355" />
+        <di:waypoint x="805" y="580" />
+        <di:waypoint x="830" y="580" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="811" y="450" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_006_di" bpmnElement="Flow_006">
+        <di:waypoint x="980" y="330" />
+        <di:waypoint x="1060" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_007_di" bpmnElement="Flow_007">
+        <di:waypoint x="1110" y="330" />
+        <di:waypoint x="1190" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1118" y="312" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_008_di" bpmnElement="Flow_008">
+        <di:waypoint x="1085" y="355" />
+        <di:waypoint x="1085" y="412" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1091" y="370" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_009_di" bpmnElement="Flow_009">
+        <di:waypoint x="1290" y="330" />
+        <di:waypoint x="1370" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_010_di" bpmnElement="Flow_010">
+        <di:waypoint x="1470" y="330" />
+        <di:waypoint x="1750" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_011_di" bpmnElement="Flow_011">
+        <di:waypoint x="1850" y="330" />
+        <di:waypoint x="1912" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_021_di" bpmnElement="Flow_021">
+        <di:waypoint x="930" y="580" />
+        <di:waypoint x="990" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_022_di" bpmnElement="Flow_022">
+        <di:waypoint x="1090" y="580" />
+        <di:waypoint x="1130" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_023_di" bpmnElement="Flow_023">
+        <di:waypoint x="1230" y="580" />
+        <di:waypoint x="1270" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_024_di" bpmnElement="Flow_024">
+        <di:waypoint x="1370" y="580" />
+        <di:waypoint x="1480" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_025_di" bpmnElement="Flow_025">
+        <di:waypoint x="1580" y="580" />
+        <di:waypoint x="1620" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_026_di" bpmnElement="Flow_026">
+        <di:waypoint x="1720" y="580" />
+        <di:waypoint x="1780" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_028_di" bpmnElement="Flow_028">
+        <di:waypoint x="1830" y="580" />
+        <di:waypoint x="1892" y="580" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1838" y="562" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_027_di" bpmnElement="Flow_027">
+        <di:waypoint x="1805" y="605" />
+        <di:waypoint x="1805" y="710" />
+        <di:waypoint x="1040" y="710" />
+        <di:waypoint x="1040" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1811" y="630" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_015_di" bpmnElement="Flow_015">
+        <di:waypoint x="2188" y="500" />
+        <di:waypoint x="2230" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_016_di" bpmnElement="Flow_016">
+        <di:waypoint x="2330" y="500" />
+        <di:waypoint x="2372" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_Laden_di" bpmnElement="DataInputAssociation_Laden">
+        <di:waypoint x="330" y="470" />
+        <di:waypoint x="330" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_017_di" bpmnElement="DataOutputAssociation_017">
+        <di:waypoint x="450" y="370" />
+        <di:waypoint x="355" y="482" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_018_di" bpmnElement="DataOutputAssociation_018">
+        <di:waypoint x="555" y="370" />
+        <di:waypoint x="595" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_Rollenkatalog_di" bpmnElement="DataInputAssociation_Rollenkatalog">
+        <di:waypoint x="880" y="650" />
+        <di:waypoint x="880" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_Roadmaps_di" bpmnElement="DataOutputAssociation_Roadmaps">
+        <di:waypoint x="1370" y="610" />
+        <di:waypoint x="1390" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_021_di" bpmnElement="DataOutputAssociation_021">
+        <di:waypoint x="2280" y="540" />
+        <di:waypoint x="2280" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Kandidat_di" bpmnElement="Pool_Kandidat" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="1540" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Arbeitgeber_di" bpmnElement="Pool_Arbeitgeber" isHorizontal="true">
+        <dc:Bounds x="1730" y="40" width="180" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_KI_di" bpmnElement="Pool_KI" isHorizontal="true">
+        <dc:Bounds x="400" y="880" width="1020" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Stellenmarkt_di" bpmnElement="Pool_Stellenmarkt" isHorizontal="true">
+        <dc:Bounds x="860" y="800" width="180" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="MF_Empfehlungsanfrage_di" bpmnElement="MF_Empfehlungsanfrage">
+        <di:waypoint x="1295" y="620" />
+        <di:waypoint x="1295" y="880" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1160" y="850" width="130" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Lernempfehlungen_di" bpmnElement="MF_Lernempfehlungen">
+        <di:waypoint x="1345" y="880" />
+        <di:waypoint x="1345" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1351" y="850" width="120" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Konto_di" bpmnElement="Pool_Konto" isHorizontal="true">
+        <dc:Bounds x="2110" y="800" width="220" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="MF_Start_di" bpmnElement="MF_Start">
+        <di:waypoint x="220" y="100" />
+        <di:waypoint x="220" y="312" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="126" y="140" width="88" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_SkillAbfrage_di" bpmnElement="MF_SkillAbfrage">
+        <di:waypoint x="455" y="290" />
+        <di:waypoint x="455" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="382" y="220" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Skills_di" bpmnElement="MF_Skills">
+        <di:waypoint x="480" y="100" />
+        <di:waypoint x="480" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="484" y="120" width="28" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_ProfilZurBestaetigung_di" bpmnElement="MF_ProfilZurBestaetigung">
+        <di:waypoint x="520" y="290" />
+        <di:waypoint x="520" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="526" y="205" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Profilbestaetigung_di" bpmnElement="MF_Profilbestaetigung">
+        <di:waypoint x="545" y="100" />
+        <di:waypoint x="545" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="551" y="140" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Karriereziel_di" bpmnElement="MF_Karriereziel">
+        <di:waypoint x="690" y="100" />
+        <di:waypoint x="690" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="696" y="120" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Stellenvorschlaege_di" bpmnElement="MF_Stellenvorschlaege">
+        <di:waypoint x="1240" y="290" />
+        <di:waypoint x="1240" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1246" y="210" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Zielstellenauswahl_di" bpmnElement="MF_Zielstellenauswahl">
+        <di:waypoint x="1420" y="100" />
+        <di:waypoint x="1420" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1426" y="120" width="92" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Bewerbung_di" bpmnElement="MF_Bewerbung">
+        <di:waypoint x="1800" y="290" />
+        <di:waypoint x="1800" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1806" y="200" width="55" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Entwicklungsrollen_di" bpmnElement="MF_Entwicklungsrollen">
+        <di:waypoint x="1020" y="540" />
+        <di:waypoint x="1020" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="926" y="180" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Zielrollenauswahl_di" bpmnElement="MF_Zielrollenauswahl">
+        <di:waypoint x="1150" y="100" />
+        <di:waypoint x="1150" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1156" y="150" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Roadmaps_di" bpmnElement="MF_Roadmaps">
+        <di:waypoint x="1530" y="540" />
+        <di:waypoint x="1530" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1536" y="180" width="55" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_RoadmapFreigabe_di" bpmnElement="MF_RoadmapFreigabe">
+        <di:waypoint x="1650" y="100" />
+        <di:waypoint x="1650" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1561" y="120" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_023_di" bpmnElement="MessageFlow_023">
+        <di:waypoint x="480" y="370" />
+        <di:waypoint x="480" y="880" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="400" y="850" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_024_di" bpmnElement="MessageFlow_024">
+        <di:waypoint x="520" y="880" />
+        <di:waypoint x="520" y="370" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="526" y="850" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_026_di" bpmnElement="MessageFlow_026">
+        <di:waypoint x="945" y="370" />
+        <di:waypoint x="945" y="800" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="855" y="770" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_027_di" bpmnElement="MessageFlow_027">
+        <di:waypoint x="970" y="800" />
+        <di:waypoint x="970" y="370" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="976" y="770" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_025_di" bpmnElement="MessageFlow_025">
+        <di:waypoint x="2170" y="800" />
+        <di:waypoint x="2170" y="518" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2176" y="770" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
