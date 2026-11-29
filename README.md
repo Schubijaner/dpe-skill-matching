@@ -11,8 +11,8 @@ docs/architektur/         Architekturdiagramm (HTML zum Öffnen im Browser, JSON
 docs/servicevertrag.md    REST-Pfade, Nachrichten und Variablen zwischen Prozessen und Services
 services/                 Microservices (Quarkus: REST + JPA), je ein eigenständiges Projekt
 webapp/                   Web-App für Kandidaten (Formular + Backend, Quarkus, Port 8085)
-integration/ki-adapter/   Integrationsschicht: CV-Analyse mit OpenAI über langchain4j (Quarkus, Port 8090)
-docker-compose.yml        Process Engine CIB seven
+integration/camel-integration/  Integrationsschicht (SCIL): Camel-Routen, lesen aus ActiveMQ (Camel Quarkus)
+docker-compose.yml        Process Engine CIB seven und Message-Broker ActiveMQ
 ```
 
 ## Microservices
@@ -28,7 +28,8 @@ Jeder Service läuft in einem eigenen Prozess, hat eine eigene Datenbank und wir
 
 ## Lokal starten
 
-1. CIB seven starten: `docker compose up -d` → http://localhost:8080 (Cockpit/Tasklist), REST: `/engine-rest`
+1. CIB seven und ActiveMQ starten: `docker compose up -d` → http://localhost:8080 (Cockpit/Tasklist), REST:
+   `/engine-rest`; ActiveMQ-Weboberfläche http://localhost:8161 (Login `admin` / `admin`, Menü „Queues“)
 2. BPMN-Modelle per Camunda Modeler auf `http://localhost:8080/engine-rest` deployen
 3. MySQL läuft lokal auf Port 3306. Die Datenbanken der Services werden beim ersten Start automatisch angelegt.
 4. Jeden Service in einem eigenen Terminal starten, z.B.:
@@ -39,12 +40,14 @@ Jeder Service läuft in einem eigenen Prozess, hat eine eigene Datenbank und wir
    ```
    Aus CIB seven heraus sind die Services unter `http://host.docker.internal:<Port>` erreichbar.
 5. Web-App starten: `cd webapp` und dann `mvnw quarkus:dev`. Danach http://localhost:8085 öffnen.
-6. Für die CV-Analyse den KI-Adapter starten: `cd integration/ki-adapter`, `.env.example` nach `.env` kopieren und
-   den OpenAI-API-Key eintragen, dann `mvnw quarkus:dev`.
+6. Für die CV-Analyse die Camel-Integration starten: `cd integration/camel-integration`, `.env.example` nach `.env`
+   kopieren und den OpenAI-API-Key eintragen, dann `mvnw quarkus:dev`.
 7. Den Prozessverlauf im Cockpit ansehen: http://localhost:8080/camunda/app/cockpit/ (Login `demo` / `demo`).
 
-Für den aktuellen Stand (Start bis „Skills empfangen“ bzw. bis „Skills normalisieren“ mit CV) reichen CIB seven,
-der `kandidaten-service`, die `webapp` und für CVs der `ki-adapter`.
+Für den aktuellen Stand (01 bis einschließlich 02 Skill-Profilerstellung, also bis „Karriereziel empfangen“) braucht
+es CIB seven, den `kandidaten-service`, den `skillprofil-service`, die `webapp` und für CVs ActiveMQ und die
+`camel-integration`. Für den `skillprofil-service` ebenfalls `.env.example` nach `.env` kopieren und das DB-Passwort
+eintragen.
 
 ## Ablauf Prozessstart
 
@@ -70,12 +73,26 @@ CIB seven :8080 – 01 Karriereplanung
   │         → Token wartet an "Skills empfangen"
   │
   └─ Ja  → "Analyseanfrage senden" (grün, Integrationsübergang)
-             POST http://host.docker.internal:8090/resources/analyseanfragen {processInstanceId, cvDokumentUrl}
+             POST http://host.docker.internal:8161/api/message/SkillMatcher_Analyseanfrage_KIAnalysedienst?type=queue
+                  {processInstanceId, cvDokumentUrl}   → Nachricht liegt in der ActiveMQ-Queue
            → Token wartet an "Extrahierte Skills empfangen"
-           KI-Adapter :8090: CV laden → OpenAI (langchain4j, PDF direkt) → Skill-Liste
+           Camel-Route "cv-analyse" (jms:queue:SkillMatcher_Analyseanfrage_KIAnalysedienst):
+             CV laden → OpenAI (langchain4j, PDF direkt) → Skill-Liste
              → POST /engine-rest/message "ExtrahierteSkills" an diese processInstanceId
-           "Skills erkannt?" Ja → "Skills normalisieren" (Skill-Profil-Service, folgt)
+           "Skills erkannt?" Ja → weiter bei "Skills normalisieren"
                              Nein (leere Liste) → Eskalation "CV nicht auswertbar" → Skill-Abfrage wie oben
+
+Skill-Abfrage (Web-App, Nachricht "skillabfrage"): Kandidat gibt Skills ein
+  → POST http://localhost:8085/resources/anfrage/<id>/skills → Engine-Nachricht "Skills" (Business Key)
+
+02 "Skills normalisieren"   POST http://host.docker.internal:8082/resources/skillprofile/normalisierung
+   "Skill-Profil zur Bestätigung senden" → Nachricht "skillprofil" im Kandidaten-Service
+   Web-App zeigt die Skills: Bestätigen / Ablehnen
+     → POST http://localhost:8085/resources/anfrage/<id>/profilbestaetigung → Engine-Nachricht "Profilbestaetigung"
+   "Profil bestätigt?" Nein → Skill-Abfrage wie oben (bisherige Skills sind im Eingabefeld vorausgefüllt)
+                       Ja   → "Skill-Profil berechnen"  POST .../skillprofile/berechnung
+                            → "Skill-Profil speichern"  POST .../skillprofile → skillProfilId
+                            → zurück in 01: "Karriereziel empfangen"
 ```
 
 Die Web-App ruft die Engine über ihr eigenes Backend auf, nicht direkt aus dem Browser. Die Engine-REST-API lässt

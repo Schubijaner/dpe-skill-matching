@@ -169,8 +169,30 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
       <bpmn:incoming>Flow_009</bpmn:incoming>
       <bpmn:outgoing>Flow_010</bpmn:outgoing>
     </bpmn:receiveTask>
-    <bpmn:sendTask id="ST_Bewerbung" name="Bewerbung versenden" camunda:expression="${true}">
-      <bpmn:documentation>Integrationsübergang (grün): Nachricht geht per JMS-Queue an die Integrationsschicht (Camel). Technische Umsetzung des JMS-Versands folgt mit der Messaging-Vorlesung – bis dahin Platzhalter-Ausdruck.</bpmn:documentation>
+    <bpmn:sendTask id="ST_Bewerbung" name="Bewerbung versenden" camunda:asyncBefore="true">
+      <bpmn:documentation>Integrationsübergang (grün), Fall 2 (keine Rückantwort): Die Sende-Aufgabe legt die Bewerbung asynchron in die JMS-Queue SkillMatcher_Bewerbung_Arbeitgeber (REST-Schnittstelle von ActiveMQ). Die Camel-Route liest die Queue und leitet die Bewerbung je nach Inhalt (Content-Based Router) an die Systeme der Arbeitgeber weiter, als JSON oder nach XML umgewandelt.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">http://host.docker.internal:8161/api/message/SkillMatcher_Bewerbung_Arbeitgeber?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Authorization">Basic YWRtaW46YWRtaW4=</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">JSON.stringify({
+  kandidatId: execution.getVariable("kandidatId"),
+  skillProfilId: execution.getVariable("skillProfilId"),
+  zielstelle: JSON.parse(execution.getVariable("zielstelle").toString())
+});</camunda:script>
+            </camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_010</bpmn:incoming>
       <bpmn:outgoing>Flow_011</bpmn:outgoing>
     </bpmn:sendTask>

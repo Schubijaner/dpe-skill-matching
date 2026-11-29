@@ -4,7 +4,7 @@
     <bpmn:participant id="Pool_RollenMatching" name="Stellen-Matching" processRef="rollenMatchingProzess" />
     <bpmn:participant id="Pool_Stellenmarkt" name="Stellenmarkt-System" />
     <bpmn:messageFlow id="MessageFlow_014" name="Matching-Anfrage" sourceRef="ST_MatchingAnfrage" targetRef="Pool_Stellenmarkt" />
-    <bpmn:messageFlow id="Flow_0blsyg6" sourceRef="Pool_Stellenmarkt" targetRef="Activity_1p98fi4" />
+    <bpmn:messageFlow id="MessageFlow_Rollenvorschlaege" name="Rollenvorschläge" sourceRef="Pool_Stellenmarkt" targetRef="ICE_Rollenvorschlaege" />
     <bpmn:textAnnotation id="TextAnnotation_05pi054">
       <bpmn:text>Stellenmarkt-System: DB welche Stellen mit entsprechenden Soll-Skill Profilen enthält.</bpmn:text>
     </bpmn:textAnnotation>
@@ -22,19 +22,42 @@
         <bpmn:flowNodeRef>GW_Passend</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_Gefunden</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_Keine</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_1p98fi4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ICE_Rollenvorschlaege</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_RollenMatching" name="Stellen-Matching gestartet">
       <bpmn:outgoing>Flow_003</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:sendTask id="ST_MatchingAnfrage" name="Matching-Anfrage senden" camunda:expression="${true}">
-      <bpmn:documentation>Integrationsübergang (grün): Nachricht geht per JMS-Queue an die Integrationsschicht (Camel). Technische Umsetzung des JMS-Versands folgt mit der Messaging-Vorlesung – bis dahin Platzhalter-Ausdruck.</bpmn:documentation>
+    <bpmn:sendTask id="ST_MatchingAnfrage" name="Matching-Anfrage senden" camunda:asyncBefore="true">
+      <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Matching-Anfrage asynchron in die JMS-Queue SkillMatcher_MatchingAnfrage_Stellenmarkt (REST-Schnittstelle von ActiveMQ). Das Stellenmarkt-System antwortet über die Queue Stellenmarkt_Rollenvorschlaege_SkillMatcher. Die Camel-Route liest sie und sendet die Nachricht 'Rollenvorschlaege' über /engine-rest/message an diese Prozessinstanz (Korrelation per processInstanceId).</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">http://host.docker.internal:8161/api/message/SkillMatcher_MatchingAnfrage_Stellenmarkt?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Authorization">Basic YWRtaW46YWRtaW4=</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">JSON.stringify({
+  processInstanceId: execution.getProcessInstanceId(),
+  kandidatId: execution.getVariable("kandidatId"),
+  skillProfilId: execution.getVariable("skillProfilId"),
+  wunschbereich: execution.getVariable("wunschbereich")
+});</camunda:script>
+            </camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_003</bpmn:incoming>
-      <bpmn:outgoing>Flow_0ilx5lm</bpmn:outgoing>
+      <bpmn:outgoing>Flow_MatchingAnfrageGesendet</bpmn:outgoing>
     </bpmn:sendTask>
     <bpmn:exclusiveGateway id="GW_Passend" name="Passende Stellen gefunden?">
-      <bpmn:incoming>Flow_0uygrxv</bpmn:incoming>
+      <bpmn:incoming>Flow_RollenvorschlaegeEmpfangen</bpmn:incoming>
       <bpmn:outgoing>Flow_011</bpmn:outgoing>
       <bpmn:outgoing>Flow_012</bpmn:outgoing>
     </bpmn:exclusiveGateway>
@@ -51,22 +74,23 @@
     <bpmn:sequenceFlow id="Flow_012" name="Nein" sourceRef="GW_Passend" targetRef="End_Keine">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!passendeRollenGefunden}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_0ilx5lm" sourceRef="ST_MatchingAnfrage" targetRef="Activity_1p98fi4" />
-    <bpmn:receiveTask id="Activity_1p98fi4" name="Stellen empfangen" messageRef="Message_Rollenvorschlaege">
+    <bpmn:sequenceFlow id="Flow_MatchingAnfrageGesendet" sourceRef="ST_MatchingAnfrage" targetRef="ICE_Rollenvorschlaege" />
+    <bpmn:intermediateCatchEvent id="ICE_Rollenvorschlaege" name="Rollenvorschläge empfangen">
       <bpmn:extensionElements>
         <camunda:executionListener event="end">
           <camunda:script scriptFormat="JavaScript">var stellen = S(execution.getVariable("rollenvorschlaege"), "application/json");
 execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0);</camunda:script>
         </camunda:executionListener>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0ilx5lm</bpmn:incoming>
-      <bpmn:outgoing>Flow_0uygrxv</bpmn:outgoing>
-    </bpmn:receiveTask>
-    <bpmn:sequenceFlow id="Flow_0uygrxv" sourceRef="Activity_1p98fi4" targetRef="GW_Passend" />
+      <bpmn:incoming>Flow_MatchingAnfrageGesendet</bpmn:incoming>
+      <bpmn:outgoing>Flow_RollenvorschlaegeEmpfangen</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_Rollenvorschlaege" messageRef="Message_Rollenvorschlaege" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="Flow_RollenvorschlaegeEmpfangen" sourceRef="ICE_Rollenvorschlaege" targetRef="GW_Passend" />
     <bpmn:textAnnotation id="TA_Antwort">
-      <bpmn:text>Antwort per JMS</bpmn:text>
+      <bpmn:text>Antwort per JMS-Queue und Camel</bpmn:text>
     </bpmn:textAnnotation>
-    <bpmn:association id="Association_1yi9b0l" sourceRef="TA_Antwort" targetRef="Activity_1p98fi4" />
+    <bpmn:association id="Association_1yi9b0l" sourceRef="TA_Antwort" targetRef="ICE_Rollenvorschlaege" />
   </bpmn:process>
   <bpmn:message id="Message_Rollenvorschlaege" name="Rollenvorschlaege" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
@@ -109,13 +133,15 @@ execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0
           <dc:Bounds x="1047" y="513" width="86" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1sh8g02_di" bpmnElement="Activity_1p98fi4" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
-        <dc:Bounds x="560" y="330" width="100" height="80" />
-        <bpmndi:BPMNLabel />
+      <bpmndi:BPMNShape id="ICE_Rollenvorschlaege_di" bpmnElement="ICE_Rollenvorschlaege" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="592" y="352" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="567" y="395" width="86" height="27" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Association_1yi9b0l_di" bpmnElement="Association_1yi9b0l">
         <di:waypoint x="751" y="300" />
-        <di:waypoint x="645" y="330" />
+        <di:waypoint x="623" y="358" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_003_di" bpmnElement="Flow_003">
         <di:waypoint x="258" y="370" />
@@ -136,12 +162,12 @@ execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0
           <dc:Bounds x="988" y="399" width="23" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0ilx5lm_di" bpmnElement="Flow_0ilx5lm">
+      <bpmndi:BPMNEdge id="Flow_MatchingAnfrageGesendet_di" bpmnElement="Flow_MatchingAnfrageGesendet">
         <di:waypoint x="420" y="370" />
-        <di:waypoint x="560" y="370" />
+        <di:waypoint x="592" y="370" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0uygrxv_di" bpmnElement="Flow_0uygrxv">
-        <di:waypoint x="660" y="370" />
+      <bpmndi:BPMNEdge id="Flow_RollenvorschlaegeEmpfangen_di" bpmnElement="Flow_RollenvorschlaegeEmpfangen">
+        <di:waypoint x="628" y="370" />
         <di:waypoint x="955" y="370" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Pool_Stellenmarkt_di" bpmnElement="Pool_Stellenmarkt" isHorizontal="true">
@@ -170,9 +196,12 @@ execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0
           <dc:Bounds x="385" y="192" width="87" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0blsyg6_di" bpmnElement="Flow_0blsyg6">
+      <bpmndi:BPMNEdge id="MessageFlow_Rollenvorschlaege_di" bpmnElement="MessageFlow_Rollenvorschlaege">
         <di:waypoint x="610" y="180" />
-        <di:waypoint x="610" y="330" />
+        <di:waypoint x="610" y="352" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="618" y="192" width="86" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

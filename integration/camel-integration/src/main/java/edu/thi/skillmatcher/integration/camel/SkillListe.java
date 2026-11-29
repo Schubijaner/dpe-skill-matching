@@ -1,4 +1,6 @@
-package edu.thi.skillmatcher.integration.ki;
+// Verantwortlich: TODO (Name eintragen)
+// Hauptautor: KI (Claude, Anthropic). Eigene Änderungen bitte mit Beginn/Ende kennzeichnen.
+package edu.thi.skillmatcher.integration.camel;
 
 import java.util.List;
 

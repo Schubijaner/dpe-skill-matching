@@ -1,4 +1,4 @@
-# Infrastruktur für die lokale Entwicklung. Start: docker compose up -d
+# Infrastruktur für die lokale Entwicklung (CIB seven, ActiveMQ). Start: docker compose up -d
 #
 # Die Quarkus-Microservices laufen bewusst NICHT hier, sondern lokal per "mvnw quarkus:dev" (Ports 8081-8084).
 # CIB seven erreicht sie aus dem Container über http://host.docker.internal:<Port> (wie in der Vorlesung).
@@ -13,3 +13,13 @@ services:
       - "8080:8080"   # Webapps (Cockpit, Tasklist) und REST-API /engine-rest
     extra_hosts:
       - "host.docker.internal:host-gateway"   # nur für Linux nötig, unter Docker Desktop schon vorhanden
+
+  # Message-Broker für die Integrationsschicht (Vorlesung 09). Weboberfläche: http://localhost:8161 (admin/admin)
+  # - Sende-Aufgaben in CIB seven legen Nachrichten über die REST-Schnittstelle in Queues:
+  #     POST http://host.docker.internal:8161/api/message/<Queue>?type=queue
+  # - Camel (integration/camel-integration) liest die Queues per JMS über tcp://localhost:61616
+  activemq:
+    image: apache/activemq-classic:6.2.0
+    ports:
+      - "8161:8161"     # Weboberfläche und REST-API /api/message
+      - "61616:61616"   # JMS (OpenWire) für Camel

@@ -66,8 +66,31 @@ execution.setVariable("anzahlLuecken", luecken.elements().size());</camunda:scri
     <bpmn:endEvent id="End_KeineLuecken" name="Keine Skill-Lücken">
       <bpmn:incoming>Flow_005</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sendTask id="ST_Empfehlungen" name="Empfehlungsanfrage senden" camunda:expression="${true}">
-      <bpmn:documentation>Integrationsübergang (grün): Nachricht geht per JMS-Queue an die Integrationsschicht (Camel). Technische Umsetzung des JMS-Versands folgt mit der Messaging-Vorlesung – bis dahin Platzhalter-Ausdruck.</bpmn:documentation>
+    <bpmn:sendTask id="ST_Empfehlungen" name="Empfehlungsanfrage senden" camunda:asyncBefore="true">
+      <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Empfehlungsanfrage asynchron in die JMS-Queue SkillMatcher_Empfehlungsanfrage_KIAnalysedienst (REST-Schnittstelle von ActiveMQ). Die Camel-Route liest die Queue, ruft den KI-Analysedienst auf und sendet die Antwort als Nachricht 'Lernempfehlungen' über /engine-rest/message an diese Prozessinstanz. Korrelation per processInstanceId, weil je Zielrolle eine Instanz mit demselben Business Key läuft.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">http://host.docker.internal:8161/api/message/SkillMatcher_Empfehlungsanfrage_KIAnalysedienst?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Authorization">Basic YWRtaW46YWRtaW4=</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">JSON.stringify({
+  processInstanceId: execution.getProcessInstanceId(),
+  zielrolle: JSON.parse(execution.getVariable("zielrolle").toString()),
+  skillLuecken: JSON.parse(execution.getVariable("skillLuecken").toString()),
+  berufserfahrungJahre: execution.getVariable("berufserfahrungJahre")
+});</camunda:script>
+            </camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_004</bpmn:incoming>
       <bpmn:outgoing>Flow_006</bpmn:outgoing>
     </bpmn:sendTask>

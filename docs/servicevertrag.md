@@ -13,14 +13,15 @@ Roadmap 8083 (`/roadmaps`), Rollenkatalog 8084 (`/rollen`).
 |---|---|---|---|---|
 | Web-App | Kandidat anlegen (Formular) | `POST /kandidaten` | `{name, email, berufserfahrungJahre}` | angelegter Kandidat mit `id` |
 | Web-App | CV hochladen (optional, vor dem Prozessstart) | `POST /kandidaten/{kandidatId}/cv` | PDF (`application/pdf`) | setzt `cvDokumentUrl` = Adresse von `GET …/cv` |
-| KI-Adapter | CV abrufen | `GET /kandidaten/{kandidatId}/cv` | – | PDF (`application/pdf`), 404 ohne CV |
+| Camel (Route `cv-analyse`) | CV abrufen | `GET /kandidaten/{kandidatId}/cv` | – | PDF (`application/pdf`), 404 ohne CV |
 | Web-App | Nachrichten abholen | `GET /kandidaten/{kandidatId}/nachrichten` | – | Liste `{id, kandidatId, typ, inhalt, zeitpunkt}` |
 | 01 | Kandidatendaten laden | `GET /kandidaten/{kandidatId}` | – | `{id, berufserfahrungJahre, cvDokumentUrl}` → Variablen `berufserfahrungJahre`, `cvVorhanden`, `cvDokumentUrl` |
 | 01 | Kandidatendaten löschen | `DELETE /kandidaten/{kandidatId}` | – | – |
 | 01 | Entwicklungsrollen ermitteln | `GET /rollen?skillProfilId={id}` | – | JSON-Array → `entwicklungsrollen` |
-| 02 | Skills normalisieren | `POST /skillprofile/normalisierung` | `skills` (Array) | normalisiertes Array → `skills` |
-| 02 | Skill-Profil berechnen | `POST /skillprofile/berechnung` | `{berufserfahrungJahre, skills}` | Profil → `skillProfil` |
+| 02 | Skills normalisieren | `POST /skillprofile/normalisierung` | `skills` (Array) | normalisiertes Array → `skills` (Schreibweisen vereinheitlicht, Duplikate entfernt) |
+| 02 | Skill-Profil berechnen | `POST /skillprofile/berechnung` | `{berufserfahrungJahre, skills}` | Profil `{berufserfahrungJahre, erfahrungsstufe, skills: [{name, kategorie}]}` → `skillProfil` |
 | 02 | Skill-Profil speichern | `POST /skillprofile` | `skillProfil` + `kandidatId` | gespeichertes Profil mit `id` → `skillProfilId` |
+| (später 03/04) | Skill-Profil lesen | `GET /skillprofile/{id}` bzw. `GET /skillprofile?kandidatId=` | – | gespeichertes Profil bzw. Liste |
 | 04 | Skill-Lücken ermitteln | `POST /roadmaps/luecken` | `{skillProfilId, zielrolle}` | JSON-Array → `skillLuecken`, `anzahlLuecken` |
 | 04 | Roadmap speichern | `POST /roadmaps` | `{kandidatId, skillProfilId, zielrolle, lernempfehlungen}` | – |
 
@@ -54,31 +55,37 @@ Instanzen mit demselben Business Key. Dort wird deshalb über die `processInstan
 | `RoadmapFreigabe` | Web-App | `roadmapsAkzeptiert` (Boolean) |
 | `Kontoloeschung` | Benutzerkontoverwaltung | – |
 | `Rollenvorschlaege` | Camel (Stellenmarkt) | `rollenvorschlaege` (JSON-Array) |
-| `ExtrahierteSkills` | KI-Adapter (KI-Analysedienst) | `skills` (JSON-Array, leer = CV nicht auswertbar), Korrelation per `processInstanceId` |
+| `ExtrahierteSkills` | Camel (KI-Analysedienst) | `skills` (JSON-Array, leer = CV nicht auswertbar), Korrelation per `processInstanceId` |
 | `Lernempfehlungen` | Camel (KI-Analysedienst) | `lernempfehlungen` (JSON-Array), Korrelation per `processInstanceId` |
 
 ## 3. Integrationsübergänge (grün markiert)
 
-Diese Sende-Aufgaben übergeben an die Integrationsschicht (später Queue → Camel). Wo noch nichts angebunden ist,
-tragen sie den Platzhalter `${true}`; die Antwort lässt sich dann per Postman an `/engine-rest/message` simulieren.
+Externe Systeme werden nie direkt aus dem BPMN-Modell aufgerufen (Vorlesung 07). Die grünen Sende-Aufgaben legen
+ihre Nachricht per HTTP-Connector über die REST-Schnittstelle von ActiveMQ asynchron in eine JMS-Queue
+(Vorlesung 09, Folie 19/20). Camel liest die Queue und spricht das Zielsystem an. Antworten schickt Camel als
+Nachricht an `/engine-rest/message` (Vorlesung 10, Folie 38). Queue-Namen nach dem Schema
+`Sendersystem_Nachricht_Empfängersystem` (Vorlesung 07, Folie 40).
 
-| Prozess | Sende-Aufgabe | Empfänger | Stand | Antwort-Nachricht |
-|---|---|---|---|---|
-| 01 | Bewerbung versenden | Arbeitgeber | Platzhalter | – |
-| 02 | Analyseanfrage senden | KI-Analysedienst (OpenAI) | vorerst HTTP an den KI-Adapter | `ExtrahierteSkills` |
-| 03 | Matching-Anfrage senden | Stellenmarkt-System | Platzhalter | `Rollenvorschlaege` |
-| 04 | Empfehlungsanfrage senden | KI-Analysedienst | Platzhalter | `Lernempfehlungen` |
+Aufruf aus der Sende-Aufgabe: `POST http://host.docker.internal:8161/api/message/<Queue>?type=queue`,
+Header `Content-Type: application/json` und `Authorization: Basic YWRtaW46YWRtaW4=` (`admin:admin`).
 
-### KI-Adapter (`integration/ki-adapter`, Port 8090)
+| Prozess | Sende-Aufgabe | Fall (Vorl. 07) | Queue (hin) | Payload | Antwort-Nachricht |
+|---|---|---|---|---|---|
+| 01 | Bewerbung versenden | 2 – ohne Antwort | `SkillMatcher_Bewerbung_Arbeitgeber` | `{kandidatId, skillProfilId, zielstelle}` | – (Camel: Content-Based Router, JSON/XML) |
+| 02 | Analyseanfrage senden | 3 – mit Antwort | `SkillMatcher_Analyseanfrage_KIAnalysedienst` | `{processInstanceId, cvDokumentUrl}` | `ExtrahierteSkills` (Empfangsaufgabe) |
+| 03 | Matching-Anfrage senden | 3 – mit Antwort | `SkillMatcher_MatchingAnfrage_Stellenmarkt` | `{processInstanceId, kandidatId, skillProfilId, wunschbereich}` | `Rollenvorschlaege` (Nachrichten-Zwischenereignis), Rückweg über Queue `Stellenmarkt_Rollenvorschlaege_SkillMatcher` |
+| 04 | Empfehlungsanfrage senden | 3 – mit Antwort | `SkillMatcher_Empfehlungsanfrage_KIAnalysedienst` | `{processInstanceId, zielrolle, skillLuecken, berufserfahrungJahre}` | `Lernempfehlungen` (Empfangsaufgabe) |
 
-`POST http://host.docker.internal:8090/resources/analyseanfragen` mit `{processInstanceId, cvDokumentUrl}`.
-Antwort sofort `202 Accepted`. Danach lädt der Adapter den CV, lässt ihn von OpenAI (langchain4j) analysieren und
-sendet `ExtrahierteSkills` an genau diese Prozessinstanz. Bei Fehlern sendet er eine leere Liste, damit im Prozess
-die Eskalation „CV nicht auswertbar“ greift.
+Antworten korrelieren über die `processInstanceId` aus dem Payload. Camel muss bei einer
+`MismatchingMessageCorrelationException` erneut zustellen (Redelivery). Die Antwort kann schneller sein als die
+Engine, die ihre Transaktion erst abschließen muss, bevor die Instanz auf die Nachricht wartet.
+
+Ist die Analyse des KI-Analysedienstes nicht möglich, sendet Camel `ExtrahierteSkills` mit leerer Liste. Dann greift
+im Prozess die Eskalation „CV nicht auswertbar“.
 
 ## 4. Transaktionsgrenzen
 
 Alle Aufgaben mit HTTP-Connector haben `asyncBefore` („Asynchronous continuations → Before“). Wer eine Nachricht
-an die Engine schickt (Web-App, KI-Adapter), bekommt sofort eine Antwort und wartet nicht auf die folgenden
+an die Engine schickt (Web-App, Camel), bekommt sofort eine Antwort und wartet nicht auf die folgenden
 Serviceaufrufe. Schlägt ein Serviceaufruf fehl, wiederholt die Engine ihn und zeigt danach einen Incident im
 Cockpit, statt die Nachricht abzulehnen.

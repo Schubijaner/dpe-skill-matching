@@ -48,7 +48,7 @@ public class KandidatResource {
     }
 
     // CV als PDF hochladen (Web-App). Die Adresse dieses Aufrufs wird als cvDokumentUrl gespeichert,
-    // darüber holt der KI-Adapter den CV später ab.
+    // darüber holt die Camel-Route "cv-analyse" den CV später ab.
     @POST
     @Path("/{id}/cv")
     @Consumes("application/pdf")

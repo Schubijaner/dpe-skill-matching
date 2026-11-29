@@ -46,24 +46,23 @@
         <bpmn:outgoing>Flow_004</bpmn:outgoing>
       </bpmn:startEvent>
       <bpmn:sendTask id="ST_CVSkills" name="Analyseanfrage senden" camunda:asyncBefore="true">
-        <bpmn:documentation>Integrationsübergang (grün): Analyseanfrage an den KI-Analysedienst über die Integrationsschicht. Vorerst per HTTP an den KI-Adapter, der asynchron mit der Nachricht 'ExtrahierteSkills' antwortet. Später läuft dieser Weg über JMS-Queue und Camel, das Fachmodell bleibt dabei unverändert.</bpmn:documentation>
+        <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Analyseanfrage asynchron in die JMS-Queue SkillMatcher_Analyseanfrage_KIAnalysedienst (REST-Schnittstelle von ActiveMQ). Die Camel-Route liest die Queue, ruft den KI-Analysedienst auf und sendet die Antwort als Nachricht 'ExtrahierteSkills' über /engine-rest/message an diese Prozessinstanz (Korrelation per processInstanceId).</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:connector>
             <camunda:inputOutput>
-              <camunda:inputParameter name="url">
-                <camunda:script scriptFormat="JavaScript">"http://host.docker.internal:8090/resources/analyseanfragen";</camunda:script>
-              </camunda:inputParameter>
+              <camunda:inputParameter name="url">http://host.docker.internal:8161/api/message/SkillMatcher_Analyseanfrage_KIAnalysedienst?type=queue</camunda:inputParameter>
               <camunda:inputParameter name="method">POST</camunda:inputParameter>
+              <camunda:inputParameter name="headers">
+                <camunda:map>
+                  <camunda:entry key="Content-Type">application/json</camunda:entry>
+                  <camunda:entry key="Authorization">Basic YWRtaW46YWRtaW4=</camunda:entry>
+                </camunda:map>
+              </camunda:inputParameter>
               <camunda:inputParameter name="payload">
                 <camunda:script scriptFormat="JavaScript">JSON.stringify({
   processInstanceId: execution.getProcessInstanceId(),
   cvDokumentUrl: execution.getVariable("cvDokumentUrl")
 });</camunda:script>
-              </camunda:inputParameter>
-              <camunda:inputParameter name="headers">
-                <camunda:map>
-                  <camunda:entry key="Content-Type">application/json</camunda:entry>
-                </camunda:map>
               </camunda:inputParameter>
             </camunda:inputOutput>
             <camunda:connectorId>http-connector</camunda:connectorId>

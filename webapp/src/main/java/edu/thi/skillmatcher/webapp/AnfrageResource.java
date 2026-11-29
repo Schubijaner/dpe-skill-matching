@@ -1,14 +1,21 @@
 package edu.thi.skillmatcher.webapp;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Map;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.resteasy.reactive.RestForm;
@@ -24,6 +31,9 @@ public class AnfrageResource {
 
     @RestClient
     ProzessEngineClient engine;
+
+    @Inject
+    ObjectMapper objectMapper;
 
     // Formular abgeschickt (multipart, weil optional eine Datei dabei ist):
     // 1. Kandidat anlegen, 2. CV hochladen (falls gewählt), 3. Karriereplanungsprozess per Nachricht starten.
@@ -59,5 +69,67 @@ public class AnfrageResource {
     @Path("/{kandidatId}/nachrichten")
     public String nachrichten(@PathParam("kandidatId") Long kandidatId) {
         return kandidatenService.nachrichtenLaden(kandidatId);
+    }
+
+    // Antwort auf die Nachricht "skillabfrage": Der Kandidat gibt seine Skills selbst ein.
+    // Setzt die Empfangsaufgabe "Skills empfangen" in 02 fort (Nachricht "Skills", siehe servicevertrag.md).
+    // Die Skills gehen wie bei der CV-Analyse als JSON-String in die Prozessvariable "skills".
+    @POST
+    @Path("/{kandidatId}/skills")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Map<String, Object> skillsSenden(@PathParam("kandidatId") Long kandidatId, SkillEingabe eingabe) {
+        if (eingabe == null || eingabe.skills() == null || eingabe.skills().stream().allMatch(s -> s == null || s.isBlank())) {
+            throw new BadRequestException("Bitte mindestens einen Skill angeben");
+        }
+        nachrichtAnProzess(kandidatId, "Skills",
+                Map.of("skills", Map.of("value", alsJson(eingabe.skills()), "type", "String")));
+        return Map.of("gesendet", "Skills");
+    }
+
+    // Antwort auf die Nachricht "skillprofil": Der Kandidat bestätigt die Skills oder lehnt sie ab.
+    // Setzt die Empfangsaufgabe "Profilbestätigung empfangen" in 02 fort (Nachricht "Profilbestaetigung").
+    // Bei Ablehnung fragt der Prozess die Skills anschließend beim Kandidaten ab.
+    @POST
+    @Path("/{kandidatId}/profilbestaetigung")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Map<String, Object> profilBestaetigen(@PathParam("kandidatId") Long kandidatId, Profilbestaetigung eingabe) {
+        if (eingabe == null || eingabe.profilBestaetigt() == null) {
+            throw new BadRequestException("profilBestaetigt fehlt");
+        }
+        nachrichtAnProzess(kandidatId, "Profilbestaetigung",
+                Map.of("profilBestaetigt", Map.of("value", eingabe.profilBestaetigt(), "type", "Boolean")));
+        return Map.of("gesendet", "Profilbestaetigung");
+    }
+
+    // Nachricht an die wartende Prozessinstanz des Kandidaten, korreliert über den Business Key "kandidat-<id>".
+    // Wartet gerade keine Instanz auf diese Nachricht (z.B. doppelt abgeschickt), lehnt die Engine sie ab
+    // (MismatchingMessageCorrelationException). Das melden wir als 409 an die Oberfläche zurück.
+    private void nachrichtAnProzess(Long kandidatId, String messageName, Map<String, Object> processVariables) {
+        Map<String, Object> nachricht = Map.of(
+                "messageName", messageName,
+                "businessKey", "kandidat-" + kandidatId,
+                "processVariables", processVariables);
+        try {
+            engine.nachrichtSenden(nachricht);
+        } catch (WebApplicationException e) {
+            throw new WebApplicationException(Response.status(Response.Status.CONFLICT)
+                    .entity(Map.of("fehler", "Der Prozess wartet gerade nicht auf die Nachricht " + messageName))
+                    .type(MediaType.APPLICATION_JSON)
+                    .build());
+        }
+    }
+
+    private String alsJson(List<String> skills) {
+        try {
+            return objectMapper.writeValueAsString(skills);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public record SkillEingabe(List<String> skills) {
+    }
+
+    public record Profilbestaetigung(Boolean profilBestaetigt) {
     }
 }
