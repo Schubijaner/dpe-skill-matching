@@ -10,7 +10,7 @@ bpmn/                     BPMN-Modelle (01 Karriereplanung, 02 Skill-Profil, 03 
 docs/architektur/         Architekturdiagramm (HTML zum Öffnen im Browser, JSON als Quelle)
 docs/servicevertrag.md    REST-Pfade, Nachrichten und Variablen zwischen Prozessen und Services
 services/                 Microservices (Quarkus: REST + JPA), je ein eigenständiges Projekt
-webapp/                   Web-App für Kandidaten (Formular + Backend, Quarkus, Port 8085)
+webapp/                   Web-App für Kandidaten (React-Frontend in src/main/webui + Backend, Quarkus, Port 8085)
 integration/camel-integration/  Integrationsschicht (SCIL): Camel-Routen, lesen aus ActiveMQ (Camel Quarkus)
 docker-compose.yml        Process Engine CIB seven und Message-Broker ActiveMQ
 ```
@@ -40,6 +40,10 @@ Jeder Service läuft in einem eigenen Prozess, hat eine eigene Datenbank und wir
    ```
    Aus CIB seven heraus sind die Services unter `http://host.docker.internal:<Port>` erreichbar.
 5. Web-App starten: `cd webapp` und dann `mvnw quarkus:dev`. Danach http://localhost:8085 öffnen.
+   Das React-Frontend (Vite) liegt in `webapp/src/main/webui`. Die Erweiterung Quinoa startet es automatisch mit und
+   lädt beim ersten Start selbst Node.js herunter. Eine eigene Node-Installation braucht es nicht. Änderungen am
+   Frontend erscheinen sofort im Browser. Wer nur am Frontend arbeitet, kann dort auch `npm install` und
+   `npm run dev` nutzen (http://localhost:5173). Die Web-App muss dann trotzdem auf 8085 laufen.
 6. Für die CV-Analyse die Camel-Integration starten: `cd integration/camel-integration`, `.env.example` nach `.env`
    kopieren und den OpenAI-API-Key eintragen, dann `mvnw quarkus:dev`.
 7. Den Prozessverlauf im Cockpit ansehen: http://localhost:8080/camunda/app/cockpit/ (Login `demo` / `demo`).
