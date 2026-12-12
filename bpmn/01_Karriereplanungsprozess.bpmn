@@ -58,9 +58,10 @@
     <bpmn:dataObject id="DataObject_DO_Roadmaps" isCollection="true" />
     <bpmn:dataObjectReference id="DO_SkillProfil" name="Skill-Profil" dataObjectRef="DataObject_DO_SkillProfil" />
     <bpmn:dataObjectReference id="DO_Roadmaps" name="Roadmaps" dataObjectRef="DataObject_DO_Roadmaps" />
-    <bpmn:dataStoreReference id="DS_SkillMatcher" name="Skill-Matcher-Datenbank" />
+    <bpmn:dataStoreReference id="DS_Kandidatendaten" name="Kandidatendaten" />
+    <bpmn:dataStoreReference id="DS_SkillProfile" name="Skill-Profile" />
     <bpmn:dataStoreReference id="DS_Rollenkatalog" name="Rollenkatalog" />
-    <bpmn:dataStoreReference id="DS_SkillMatcher_Loeschung" name="Skill-Matcher-Datenbank" />
+    <bpmn:dataStoreReference id="DS_Kandidatendaten_Loeschung" name="Kandidatendaten" />
     <bpmn:startEvent id="Start_Karriereplanung" name="Skill-Profilerstellung angefordert">
       <bpmn:outgoing>Flow_001</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MED_Start" messageRef="Message_SkillProfilerstellungAngefordert" />
@@ -90,7 +91,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
       <bpmn:outgoing>Flow_002</bpmn:outgoing>
       <bpmn:property id="Property_DIA_Laden" name="__targetRef_placeholder" />
       <bpmn:dataInputAssociation id="DataInputAssociation_Laden">
-        <bpmn:sourceRef>DS_SkillMatcher</bpmn:sourceRef>
+        <bpmn:sourceRef>DS_Kandidatendaten</bpmn:sourceRef>
         <bpmn:targetRef>Property_DIA_Laden</bpmn:targetRef>
       </bpmn:dataInputAssociation>
     </bpmn:serviceTask>
@@ -106,7 +107,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
       <bpmn:incoming>Flow_002</bpmn:incoming>
       <bpmn:outgoing>Flow_003</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_017">
-        <bpmn:targetRef>DS_SkillMatcher</bpmn:targetRef>
+        <bpmn:targetRef>DS_SkillProfile</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_018">
         <bpmn:targetRef>DO_SkillProfil</bpmn:targetRef>
@@ -346,7 +347,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
         <bpmn:incoming>Flow_015</bpmn:incoming>
         <bpmn:outgoing>Flow_016</bpmn:outgoing>
         <bpmn:dataOutputAssociation id="DataOutputAssociation_021">
-          <bpmn:targetRef>DS_SkillMatcher_Loeschung</bpmn:targetRef>
+          <bpmn:targetRef>DS_Kandidatendaten_Loeschung</bpmn:targetRef>
         </bpmn:dataOutputAssociation>
       </bpmn:serviceTask>
       <bpmn:endEvent id="End_DatenGeloescht" name="Kandidatendaten gelöscht">
@@ -379,10 +380,16 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
       <bpmndi:BPMNShape id="ST_KandidatLaden_di" bpmnElement="ST_KandidatLaden">
         <dc:Bounds x="280" y="290" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="DS_SkillMatcher_di" bpmnElement="DS_SkillMatcher">
+      <bpmndi:BPMNShape id="DS_Kandidatendaten_di" bpmnElement="DS_Kandidatendaten">
         <dc:Bounds x="305" y="470" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="296" y="525" width="68" height="27" />
+          <dc:Bounds x="290" y="525" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_SkillProfile_di" bpmnElement="DS_SkillProfile">
+        <dc:Bounds x="405" y="470" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="398" y="525" width="64" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="CA_SkillProfil_di" bpmnElement="CA_SkillProfil">
@@ -493,10 +500,10 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
           <dc:Bounds x="2348" y="523" width="84" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="DS_SkillMatcher_Loeschung_di" bpmnElement="DS_SkillMatcher_Loeschung">
+      <bpmndi:BPMNShape id="DS_Kandidatendaten_Loeschung_di" bpmnElement="DS_Kandidatendaten_Loeschung">
         <dc:Bounds x="2255" y="565" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2312" y="576" width="68" height="27" />
+          <dc:Bounds x="2312" y="583" width="80" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_001_di" bpmnElement="Flow_001">
@@ -614,7 +621,7 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_017_di" bpmnElement="DataOutputAssociation_017">
         <di:waypoint x="450" y="370" />
-        <di:waypoint x="355" y="482" />
+        <di:waypoint x="438" y="470" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_018_di" bpmnElement="DataOutputAssociation_018">
         <di:waypoint x="555" y="370" />

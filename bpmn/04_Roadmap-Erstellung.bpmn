@@ -133,8 +133,8 @@ execution.setVariable("anzahlLuecken", luecken.elements().size());</camunda:scri
     <bpmn:endEvent id="End_Erstellt" name="Roadmap erstellt">
       <bpmn:incoming>Flow_007</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:dataStoreReference id="DS_Lesen" name="Skill-Matcher-Datenbank" />
-    <bpmn:dataStoreReference id="DS_Schreiben" name="Skill-Matcher-Datenbank" />
+    <bpmn:dataStoreReference id="DS_Lesen" name="Skill-Profile" />
+    <bpmn:dataStoreReference id="DS_Schreiben" name="Roadmaps" />
     <bpmn:sequenceFlow id="Flow_002" sourceRef="Start_Roadmap" targetRef="ST_Luecken" />
     <bpmn:sequenceFlow id="Flow_003" sourceRef="ST_Luecken" targetRef="GW_Luecken" />
     <bpmn:sequenceFlow id="Flow_004" name="Ja" sourceRef="GW_Luecken" targetRef="ST_Empfehlungen">
@@ -193,11 +193,11 @@ execution.setVariable("anzahlLuecken", luecken.elements().size());</camunda:scri
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="DS_Lesen_di" bpmnElement="DS_Lesen">
         <dc:Bounds x="325" y="425" width="50" height="50" />
-        <bpmndi:BPMNLabel><dc:Bounds x="300" y="480" width="100" height="27" /></bpmndi:BPMNLabel>
+        <bpmndi:BPMNLabel><dc:Bounds x="300" y="480" width="100" height="14" /></bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="DS_Schreiben_di" bpmnElement="DS_Schreiben">
         <dc:Bounds x="925" y="425" width="50" height="50" />
-        <bpmndi:BPMNLabel><dc:Bounds x="900" y="480" width="100" height="27" /></bpmndi:BPMNLabel>
+        <bpmndi:BPMNLabel><dc:Bounds x="900" y="480" width="100" height="14" /></bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="TA_MI_di" bpmnElement="TA_MI">
         <dc:Bounds x="190" y="195" width="230" height="80" />

@@ -1,6 +1,6 @@
 // Verantwortlich: TODO (Name eintragen)
 // Hauptautor: KI (Claude, Anthropic). Eigene Änderungen bitte mit Beginn/Ende kennzeichnen.
-package edu.thi.skillmatcher.integration.camel;
+package edu.thi.skillmatcher.integration.camel.cvanalyse;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -9,6 +9,7 @@ import org.apache.camel.Exchange;
 import org.apache.camel.LoggingLevel;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.http.base.HttpOperationFailedException;
+import edu.thi.skillmatcher.integration.camel.gemeinsam.ProzessNachrichtBody;
 import org.apache.camel.model.dataformat.JsonLibrary;
 
 // Route für die CV-Analyse (Integrationsschicht/SCIL zu "Analyseanfrage senden" in 02 Skill-Profilerstellung).
