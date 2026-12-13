@@ -1,6 +1,6 @@
 // Verantwortlich: TODO (Name eintragen)
 // Hauptautor: KI (Claude, Anthropic). Eigene Änderungen bitte mit Beginn/Ende kennzeichnen.
-package edu.thi.skillmatcher.integration.camel;
+package edu.thi.skillmatcher.integration.camel.gemeinsam;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;

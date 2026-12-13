@@ -260,7 +260,7 @@ execution.setVariable("skillProfilId", profil.prop("id").numberValue());</camund
         <bpmn:targetRef>Property_1b17p6m</bpmn:targetRef>
       </bpmn:dataInputAssociation>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_023">
-        <bpmn:targetRef>DS_SkillMatcher</bpmn:targetRef>
+        <bpmn:targetRef>DS_SkillProfile</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
     <bpmn:endEvent id="End_Freigegeben" name="Skill-Profil freigegeben">
@@ -268,7 +268,7 @@ execution.setVariable("skillProfilId", profil.prop("id").numberValue());</camund
     </bpmn:endEvent>
     <bpmn:dataObjectReference id="DO_SkillProfil" name="Skill-Profil" dataObjectRef="DataObject_DO_SkillProfil" />
     <bpmn:dataObject id="DataObject_DO_SkillProfil" />
-    <bpmn:dataStoreReference id="DS_SkillMatcher" name="Skill-Matcher-Datenbank" />
+    <bpmn:dataStoreReference id="DS_SkillProfile" name="Skill-Profile" />
     <bpmn:sequenceFlow id="Flow_001" sourceRef="Start_SkillProfil" targetRef="GW_CV" />
     <bpmn:sequenceFlow id="Flow_002" name="Ja" sourceRef="GW_CV" targetRef="SP_CVAuswertung">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${cvVorhanden}</bpmn:conditionExpression>
@@ -397,10 +397,10 @@ execution.setVariable("skillProfilId", profil.prop("id").numberValue());</camund
           <dc:Bounds x="2203" y="550" width="54" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="DS_SkillMatcher_di" bpmnElement="DS_SkillMatcher">
+      <bpmndi:BPMNShape id="DS_SkillProfile_di" bpmnElement="DS_SkillProfile">
         <dc:Bounds x="2285" y="495" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2276" y="550" width="68" height="27" />
+          <dc:Bounds x="2278" y="550" width="64" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_004_di" bpmnElement="Flow_004">
