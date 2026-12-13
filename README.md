@@ -11,7 +11,8 @@ docs/architektur/         Architekturdiagramm (HTML zum Öffnen im Browser, JSON
 docs/servicevertrag.md    REST-Pfade, Nachrichten und Variablen zwischen Prozessen und Services
 services/                 Microservices (Quarkus: REST + JPA), je ein eigenständiges Projekt
 webapp/                   Web-App für Kandidaten (React-Frontend in src/main/webui + Backend, Quarkus, Port 8085)
-integration/camel-integration/  Integrationsschicht (SCIL): Camel-Routen, lesen aus ActiveMQ (Camel Quarkus)
+integration/camel-integration/  Integrationsschicht (SCIL): Camel-Routen, lesen aus ActiveMQ (Camel Quarkus);
+                          Paket stellenmarkt: simuliertes externes Stellenmarkt-System für 03 (DB stellenmarkt)
 docker-compose.yml        Process Engine CIB seven und Message-Broker ActiveMQ
 ```
 
@@ -52,6 +53,34 @@ Für den aktuellen Stand (01 bis einschließlich 02 Skill-Profilerstellung, also
 es CIB seven, den `kandidaten-service`, den `skillprofil-service`, die `webapp` und für CVs ActiveMQ und die
 `camel-integration`. Für den `skillprofil-service` ebenfalls `.env.example` nach `.env` kopieren und das DB-Passwort
 eintragen.
+
+Für **03 Stellen-Matching** (Karriereziel „Bewerben“) zusätzlich:
+
+- In der `.env` der `camel-integration` auch `DB_USERNAME`/`DB_PASSWORD` eintragen (siehe `.env.example`). Der
+  simulierte Stellenmarkt läuft in der `camel-integration` mit: Beim Start legt er die Tabellen und die
+  Beispielstellen an. Stellen ansehen: http://localhost:8090/resources/stellen
+
+## Ablauf 03 Stellen-Matching
+
+```
+Web-App: Karriereziel "Bewerben" + Wunschbereich → POST /resources/karriereziel/<id> → Engine-Nachricht "Karriereziel"
+01 Aufrufaktivität → 03 "Matching-Anfrage senden" (grün)
+   POST http://host.docker.internal:8161/api/message/SkillMatcher_MatchingAnfrage_Stellenmarkt?type=queue
+   → Token wartet an "Rollenvorschläge empfangen"
+Camel-Route "matching-anfrage": JSON lesen → Skills vom Skill-Profil-Service anreichern (Content Enricher)
+   Content-Based Router:  IT    → JSON→XML → stellenmarkt-ablage/it/eingang/anfrage-<pid>.xml
+                          sonst → INSERT in stellenmarkt.matching_anfrage
+Stellenmarkt (Paket stellenmarkt in camel-integration): liest Datei bzw. Zeile, gleicht mit den Soll-Skills der Stellen ab
+   → XML-Antwort per JMS in die Queue Stellenmarkt_Rollenvorschlaege_SkillMatcher
+Camel-Route "rollenvorschlaege": XML→JSON → POST /engine-rest/message "Rollenvorschlaege" (processInstanceId)
+03 "Passende Stellen gefunden?" → zurück in 01
+   Ja   → "Stellenvorschläge übermitteln"   → Nachricht "stellenvorschlaege" (Liste)
+   Nein → Endereignis "Kein Stellenvorschlag möglich" → Nachricht "stellenvorschlaege" (leere Liste)
+Web-App zeigt die Stellen mit Passung in Prozent bzw. "Leider keine passenden Stellen"
+```
+
+Zum Testen des IT-Wegs ohne Web-App lässt sich die Datei in `stellenmarkt-ablage/it/verarbeitet` ansehen, für die
+anderen Bereiche die Tabelle `stellenmarkt.matching_anfrage` (z.B. in MySQL Workbench).
 
 ## Ablauf Prozessstart
 

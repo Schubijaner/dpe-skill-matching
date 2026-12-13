@@ -14,6 +14,7 @@
     <bpmn:messageFlow id="MF_Profilbestaetigung" name="Profilbestätigung" sourceRef="Pool_Kandidat" targetRef="CA_SkillProfil" />
     <bpmn:messageFlow id="MF_Karriereziel" name="Karriereziel" sourceRef="Pool_Kandidat" targetRef="RT_Karriereziel" />
     <bpmn:messageFlow id="MF_Stellenvorschlaege" name="Stellenvorschläge" sourceRef="ST_Stellenvorschlaege" targetRef="Pool_Kandidat" />
+    <bpmn:messageFlow id="MF_KeineStellenvorschlaege" name="Keine Stellenvorschläge" sourceRef="End_KeinRollenvorschlag" targetRef="Pool_Kandidat" />
     <bpmn:messageFlow id="MF_Zielstellenauswahl" name="Zielstellenauswahl" sourceRef="Pool_Kandidat" targetRef="RT_Zielstelle" />
     <bpmn:messageFlow id="MF_Bewerbung" name="Bewerbung" sourceRef="ST_Bewerbung" targetRef="Pool_Arbeitgeber" />
     <bpmn:messageFlow id="MF_Entwicklungsrollen" name="Entwicklungsrollen" sourceRef="ST_Entwicklungsrollen" targetRef="Pool_Kandidat" />
@@ -138,8 +139,31 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
       <bpmn:outgoing>Flow_007</bpmn:outgoing>
       <bpmn:outgoing>Flow_008</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:endEvent id="End_KeinRollenvorschlag" name="Kein Stellenvorschlag möglich">
+    <bpmn:endEvent id="End_KeinRollenvorschlag" name="Kein Stellenvorschlag möglich" camunda:asyncBefore="true">
+      <bpmn:documentation>Verantwortlich: Vanessa (KI-generiert, Claude). Nachrichten-Endereignis: Auch ohne passende Stelle bekommt der Kandidat die Nachricht "stellenvorschlaege", dann mit leerer Liste (rollenvorschlaege aus 03). So erfährt die Web-App, dass das Matching beendet ist.</bpmn:documentation>
       <bpmn:incoming>Flow_008</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MED_KeinRollenvorschlag">
+        <bpmn:extensionElements>
+          <camunda:connector>
+            <camunda:inputOutput>
+              <camunda:inputParameter name="url">
+                <camunda:script scriptFormat="JavaScript">var kandidatId = execution.getVariable("kandidatId");
+"http://host.docker.internal:8081/resources/kandidaten/" + kandidatId + "/nachrichten/stellenvorschlaege";</camunda:script>
+              </camunda:inputParameter>
+              <camunda:inputParameter name="method">POST</camunda:inputParameter>
+              <camunda:inputParameter name="payload">
+                <camunda:script scriptFormat="JavaScript">execution.getVariable("rollenvorschlaege").toString();</camunda:script>
+              </camunda:inputParameter>
+              <camunda:inputParameter name="headers">
+                <camunda:map>
+                  <camunda:entry key="Content-Type">application/json</camunda:entry>
+                </camunda:map>
+              </camunda:inputParameter>
+            </camunda:inputOutput>
+            <camunda:connectorId>http-connector</camunda:connectorId>
+          </camunda:connector>
+        </bpmn:extensionElements>
+      </bpmn:messageEventDefinition>
     </bpmn:endEvent>
     <bpmn:sendTask id="ST_Stellenvorschlaege" name="Stellenvorschläge übermitteln" camunda:asyncBefore="true">
       <bpmn:extensionElements>
@@ -701,6 +725,14 @@ execution.setVariable("cvDokumentUrl", cv.isNull() ? null : cv.stringValue());</
         <di:waypoint x="690" y="290" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="696" y="120" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_KeineStellenvorschlaege_di" bpmnElement="MF_KeineStellenvorschlaege">
+        <di:waypoint x="1103" y="430" />
+        <di:waypoint x="1140" y="430" />
+        <di:waypoint x="1140" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1146" y="390" width="70" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_Stellenvorschlaege_di" bpmnElement="MF_Stellenvorschlaege">

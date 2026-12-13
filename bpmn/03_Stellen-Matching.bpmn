@@ -15,6 +15,7 @@
     <bpmn:association id="Association_001" sourceRef="ST_MatchingAnfrage" targetRef="TA_JMS" />
   </bpmn:collaboration>
   <bpmn:process id="rollenMatchingProzess" name="Stellen-Matching" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Verantwortlich: Vanessa. Integration (KI-generiert, Claude): integration/camel-integration, Paket stellenmatching (Routen matching-anfrage und rollenvorschlaege); Stellenmarkt-System: integration/camel-integration, Paket stellenmarkt.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_rollenMatchingProzess">
       <bpmn:lane id="Lane_Plattform" name="Skill-Matcher-Plattform">
         <bpmn:flowNodeRef>Start_RollenMatching</bpmn:flowNodeRef>

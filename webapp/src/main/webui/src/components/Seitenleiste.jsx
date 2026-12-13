@@ -9,6 +9,9 @@ const SCHRITTE = [
   { titel: 'Skills erfassen', text: 'Per KI aus dem CV oder selbst eingegeben' },
   { titel: 'Profil bestätigen', text: 'Prüfe dein aufbereitetes Skill-Profil' },
   { titel: 'Karriereziel', text: 'Bewerben oder weiterentwickeln' },
+  // Beginn Vanessa (KI-generiert, Claude): Schritt für 03 Stellen-Matching
+  { titel: 'Stellenvorschläge', text: 'Passende Stellen aus dem Stellenmarkt' },
+  // Ende Vanessa
 ]
 
 // Welcher Schritt gerade aktiv ist (Index in SCHRITTE)
@@ -20,6 +23,11 @@ function aktiverSchritt(phase) {
       return 2
     case 'fertig':
       return 3
+    // Beginn Vanessa (KI-generiert, Claude)
+    case 'matching':
+    case 'stellenvorschlaege':
+      return 4
+    // Ende Vanessa
     default:
       return 1
   }

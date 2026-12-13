@@ -36,6 +36,7 @@ Die Sende-Aufgaben an den Pool „Kandidat“ legen die Nachricht im Kandidaten-
 | 02 | Skills beim Kandidaten abfragen | `skillabfrage` | – |
 | 02 | Skill-Profil zur Bestätigung senden | `skillprofil` | `skills` |
 | 01 | Stellenvorschläge übermitteln | `stellenvorschlaege` | `rollenvorschlaege` |
+| 01 | Endereignis „Kein Stellenvorschlag möglich“ (Nachrichten-Endereignis) | `stellenvorschlaege` | `rollenvorschlaege` (leere Liste `[]`) |
 | 01 | Entwicklungsrollen übermitteln | `entwicklungsrollen` | `entwicklungsrollen` |
 | 01 | Roadmaps übermitteln | `roadmaps` | – (Roadmaps liegen im Roadmap-Service) |
 
@@ -82,6 +83,67 @@ Engine, die ihre Transaktion erst abschließen muss, bevor die Instanz auf die N
 
 Ist die Analyse des KI-Analysedienstes nicht möglich, sendet Camel `ExtrahierteSkills` mit leerer Liste. Dann greift
 im Prozess die Eskalation „CV nicht auswertbar“.
+
+### 03 Stellen-Matching im Detail (Verantwortlich: Vanessa)
+
+Fall 3 mit **asynchronem Backend**, deshalb zwei Camel-Routen (Paket `…integration.camel.stellenmatching`).
+
+**Route `matching-anfrage`** (Queue `SkillMatcher_MatchingAnfrage_Stellenmarkt`):
+
+1. JSON lesen: `{processInstanceId, kandidatId, skillProfilId, wunschbereich}`
+2. Content Enricher: Skills per `GET http://localhost:8082/resources/skillprofile/{skillProfilId}` ergänzen
+3. Content-Based Router nach `wunschbereich`:
+   - `IT` → JSON nach **XML** → Datei `stellenmarkt-ablage/it/eingang/anfrage-<processInstanceId>.xml`
+   - sonst → Zeile in die Tabelle `matching_anfrage` der Datenbank `stellenmarkt` (Status `NEU`)
+
+```xml
+<matchingAnfrage>
+  <processInstanceId>…</processInstanceId>
+  <kandidatId>1</kandidatId>
+  <skillProfilId>1</skillProfilId>
+  <wunschbereich>IT</wunschbereich>
+  <skills><skill>Java</skill><skill>SQL</skill></skills>
+</matchingAnfrage>
+```
+
+| Spalte von `matching_anfrage` | Inhalt |
+|---|---|
+| `id` | `AUTO_INCREMENT` |
+| `process_instance_id`, `kandidat_id`, `skill_profil_id`, `wunschbereich` | aus der Anfrage |
+| `skills` | JSON-Array als Text, z.B. `["Excel","Englisch"]` |
+| `status` | `NEU` (Camel) → `BEANTWORTET` (Stellenmarkt) |
+| `eingegangen_am` | Zeitpunkt des Inserts |
+
+**Stellenmarkt** (Paket `edu.thi.skillmatcher.integration.camel.stellenmarkt` in `integration/camel-integration`,
+simuliert das externe System; Stellen ansehen: `GET http://localhost:8090/resources/stellen`): liest beide
+Eingänge alle 3 s, vergleicht die Skills mit den Soll-Skills der Stellen im Wunschbereich (Passung = Anteil erfüllter
+Soll-Skills, ab 40 %, höchstens 5 Vorschläge) und legt die Antwort als **XML** per JMS in die Queue
+`Stellenmarkt_Rollenvorschlaege_SkillMatcher`:
+
+```xml
+<rollenvorschlaege>
+  <processInstanceId>…</processInstanceId>
+  <vorschlaege>
+    <vorschlag>
+      <stelleId>1</stelleId><titel>…</titel><unternehmen>…</unternehmen><ort>…</ort><bereich>IT</bereich>
+      <passungProzent>80</passungProzent>
+      <vorhandeneSkills><vorhandenerSkill>Java</vorhandenerSkill></vorhandeneSkills>
+      <fehlendeSkills><fehlenderSkill>Docker</fehlenderSkill></fehlendeSkills>
+    </vorschlag>
+  </vorschlaege>
+</rollenvorschlaege>
+```
+
+**Route `rollenvorschlaege`** (Queue `Stellenmarkt_Rollenvorschlaege_SkillMatcher`): XML nach **JSON** wandeln und als
+Nachricht `Rollenvorschlaege` an die `processInstanceId` senden. Variable `rollenvorschlaege` = JSON-Array
+`[{stelleId, titel, unternehmen, ort, bereich, passungProzent, vorhandeneSkills, fehlendeSkills}]`, leer bei keinem
+Treffer. Das Zwischenereignis „Rollenvorschläge empfangen“ setzt daraus `passendeRollenGefunden`.
+
+### Web-App: Karriereziel (Verantwortlich: Vanessa)
+
+`POST http://localhost:8085/resources/karriereziel/{kandidatId}` mit `{karriereziel, wunschbereich}` → Engine-Nachricht
+`Karriereziel` (Business Key). Wunschbereiche der Oberfläche: `IT`, `Marketing`, `Finanzen`, `Vertrieb`, `Personal`.
+Antwortet mit 409, solange 01 noch nicht an „Karriereziel empfangen“ wartet. Die Oberfläche versucht es dann erneut.
 
 ## 4. Transaktionsgrenzen
 

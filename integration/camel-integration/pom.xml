@@ -66,6 +66,40 @@
             <artifactId>activemq-client</artifactId>
             <version>${activemq.version}</version>
         </dependency>
+        <!-- Beginn Vanessa (KI-generiert, Claude): 03 Stellen-Matching -->
+        <!-- XML-Datenformat für die Wandlung JSON → XML (IT-Ablage) und XML → JSON (Antwort des Stellenmarkts) -->
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-jacksonxml</artifactId>
+        </dependency>
+        <!-- Ziele des Content-Based Routers: Dateisystem (IT-Ablage) und DB-Tabelle des Stellenmarkts -->
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-file</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-sql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jdbc-mysql</artifactId>
+        </dependency>
+        <!-- Simulierter Stellenmarkt (Paket stellenmarkt): Stellen und Anfrage-Tabelle per JPA, regelmäßiges Lesen
+             beider Eingänge, REST-Schnittstelle zum Nachsehen der Stellen -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-orm-panache</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-scheduler</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+        </dependency>
+        <!-- Ende Vanessa -->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
             <artifactId>quarkus-langchain4j-openai</artifactId>

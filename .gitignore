@@ -35,3 +35,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Laufzeitdaten des Stellenmarkts (IT-Ablage mit XML-Dateien aus Camel), 03 Stellen-Matching
+stellenmarkt-ablage/
