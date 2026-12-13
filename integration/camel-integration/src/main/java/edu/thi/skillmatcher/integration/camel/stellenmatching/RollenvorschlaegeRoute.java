@@ -2,7 +2,7 @@
 // Hauptautor: KI (Claude, Anthropic). Eigene Änderungen bitte mit Beginn/Ende kennzeichnen.
 package edu.thi.skillmatcher.integration.camel.stellenmatching;
 
-import edu.thi.skillmatcher.integration.camel.ProzessNachrichtBody;
+import edu.thi.skillmatcher.integration.camel.gemeinsam.ProzessNachrichtBody;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.io.IOException;
 import org.apache.camel.Exchange;
