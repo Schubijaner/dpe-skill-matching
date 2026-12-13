@@ -13,6 +13,11 @@ import SkillEingabe from './components/SkillEingabe.jsx'
 import SkillBestaetigung from './components/SkillBestaetigung.jsx'
 import Fertig from './components/Fertig.jsx'
 import Verlauf from './components/Verlauf.jsx'
+// Beginn Vanessa (KI-generiert, Claude): Karriereziel und 03 Stellen-Matching
+import KarrierezielAuswahl from './components/KarrierezielAuswahl.jsx'
+import Stellenvorschlaege from './components/Stellenvorschlaege.jsx'
+import { stellenvorschlaegeAus } from './stellenMatching.js'
+// Ende Vanessa
 import { WifiOff } from 'lucide-react'
 
 const SPEICHER_SCHLUESSEL = 'skillmatcher.sitzung'
@@ -22,7 +27,8 @@ const ABFRAGE_INTERVALL_MS = 2500
 const AUFGABEN_TYPEN = ['skillabfrage', 'skillprofil']
 
 // Sitzung im Browser merken, damit ein Neuladen der Seite den Stand nicht verliert.
-// {kandidatId, businessKey, name, cvHochgeladen, beantwortet: {nachrichtId, aktion} | null}
+// {kandidatId, businessKey, name, cvHochgeladen, beantwortet: {nachrichtId, aktion} | null,
+//  karriereziel: {karriereziel, wunschbereich} | undefined}   (karriereziel: Vanessa)
 function sitzungLesen() {
   try {
     return JSON.parse(localStorage.getItem(SPEICHER_SCHLUESSEL)) ?? null
@@ -40,6 +46,12 @@ function sitzungSchreiben(sitzung) {
 export function phaseBestimmen(sitzung, nachrichten) {
   if (!sitzung) return 'start'
   if (nachrichten === null) return 'laden'
+
+  // Beginn Vanessa (KI-generiert, Claude): Phasen nach dem Karriereziel (01 → 03 Stellen-Matching).
+  // Die Nachricht "stellenvorschlaege" kommt immer, bei keinem Treffer mit leerer Liste.
+  if (nachrichten.some((n) => n.typ === 'stellenvorschlaege')) return 'stellenvorschlaege'
+  if (sitzung.karriereziel) return 'matching'
+  // Ende Vanessa
 
   const aufgaben = nachrichten.filter((n) => AUFGABEN_TYPEN.includes(n.typ))
   const juengste = aufgaben[aufgaben.length - 1]
@@ -121,6 +133,15 @@ export default function App() {
     aktualisieren()
   }
 
+  // Beginn Vanessa (KI-generiert, Claude): gewähltes Karriereziel merken → Phase "matching"
+  function karrierezielGesendet(karriereziel) {
+    sitzungAendern({ ...sitzung, karriereziel })
+  }
+
+  const stellenNachricht = [...liste].reverse().find((n) => n.typ === 'stellenvorschlaege')
+  const stellenvorschlaege = stellenvorschlaegeAus(stellenNachricht)
+  // Ende Vanessa
+
   function inhalt() {
     switch (phase) {
       case 'start':
@@ -160,8 +181,29 @@ export default function App() {
             onAbgelehnt={() => beantwortet('abgelehnt')}
           />
         )
+      // Beginn Vanessa (KI-generiert, Claude): Karriereziel wählen, auf das Matching warten, Ergebnis zeigen
       case 'fertig':
-        return <Fertig skills={letzteSkills} />
+        return (
+          <Fertig skills={letzteSkills}>
+            <KarrierezielAuswahl kandidatId={kandidatId} onGesendet={karrierezielGesendet} />
+          </Fertig>
+        )
+      case 'matching':
+        return (
+          <Warten
+            titel="Wir suchen passende Stellen"
+            text={`Der Stellenmarkt vergleicht dein Skill-Profil mit offenen Stellen im Bereich ${sitzung.karriereziel.wunschbereich}.`}
+            schritte={['Karriereziel übermittelt', 'Matching-Anfrage an den Stellenmarkt gesendet', 'Stellen werden abgeglichen']}
+          />
+        )
+      case 'stellenvorschlaege':
+        return (
+          <Stellenvorschlaege
+            vorschlaege={stellenvorschlaege}
+            wunschbereich={sitzung.karriereziel?.wunschbereich ?? stellenvorschlaege[0]?.bereich}
+          />
+        )
+      // Ende Vanessa
       default:
         return null
     }

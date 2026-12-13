@@ -2,10 +2,11 @@
 // Hauptautor: KI (Claude, Anthropic). Eigene Änderungen bitte mit Beginn/Ende kennzeichnen.
 //
 // Profil bestätigt: Prozess 02 berechnet und speichert das Skill-Profil, danach wartet 01 auf "Karriereziel".
-// Die Auswahl des Karriereziels bietet das Web-App-Backend noch nicht an.
-import { Compass, PartyPopper, TrendingUp } from 'lucide-react'
+// Beginn Vanessa (KI-generiert, Claude): Die Auswahl des Karriereziels kommt als children (KarrierezielAuswahl).
+import { PartyPopper } from 'lucide-react'
 
-export default function Fertig({ skills }) {
+export default function Fertig({ skills, children }) {
+// Ende Vanessa
   return (
     <>
       <div className="erfolg">
@@ -22,19 +23,9 @@ export default function Fertig({ skills }) {
 
       <div className="trenner"><span>Als Nächstes</span></div>
 
-      <div className="ziel-raster">
-        <div className="ziel ziel-bald">
-          <Compass size={22} />
-          <span className="ziel-titel">Bewerben</span>
-          <span className="ziel-text">Passende Stellen zu deinem Profil finden</span>
-        </div>
-        <div className="ziel ziel-bald">
-          <TrendingUp size={22} />
-          <span className="ziel-titel">Weiterentwickeln</span>
-          <span className="ziel-text">Eine Lern-Roadmap zu deiner Zielrolle</span>
-        </div>
-      </div>
-      <p className="hinweis-klein zentriert">Die Auswahl des Karriereziels ist bald verfügbar.</p>
+      {/* Beginn Vanessa (KI-generiert, Claude): Platzhalter durch die Karriereziel-Auswahl ersetzt */}
+      {children}
+      {/* Ende Vanessa */}
     </>
   )
 }
