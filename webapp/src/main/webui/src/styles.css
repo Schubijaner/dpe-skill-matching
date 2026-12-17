@@ -267,6 +267,12 @@ input:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 4px 
 .aktionen { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .zaehler { margin-right: auto; font-size: 0.88rem; color: var(--grau); }
 
+/* ---------- Skill-Bewertung (1–10) ---------- */
+
+.skill-bewertung { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.skill-bewertung li { display: grid; grid-template-columns: 1fr 2fr 2ch; align-items: center; gap: 12px; }
+.skill-bewertung input[type='range'] { width: 100%; accent-color: var(--akzent); }
+
 /* ---------- Hinweise ---------- */
 
 .banner {

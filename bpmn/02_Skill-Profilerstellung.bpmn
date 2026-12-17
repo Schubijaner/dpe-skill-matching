@@ -162,7 +162,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
       <bpmn:incoming>Flow_081qsee</bpmn:incoming>
       <bpmn:outgoing>Flow_0nupat4</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sendTask id="ST_ProfilBestaetigung" name="Skill-Profil zur Bestätigung senden" camunda:asyncBefore="true">
+    <bpmn:sendTask id="ST_ProfilBestaetigung" name="Skill-Profil zur Bewertung und Bestätigung senden" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -186,7 +186,8 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
       <bpmn:incoming>Flow_0nupat4</bpmn:incoming>
       <bpmn:outgoing>Flow_022</bpmn:outgoing>
     </bpmn:sendTask>
-    <bpmn:receiveTask id="RT_Profilbestaetigung" name="Profilbestätigung empfangen" messageRef="Message_Profilbestaetigung">
+    <bpmn:receiveTask id="RT_Profilbestaetigung" name="Bewertung und Bestätigung empfangen" messageRef="Message_Profilbestaetigung">
+      <bpmn:documentation>Der Kandidat stuft in der Web-App jeden normalisierten Skill auf einer Skala von 1 bis 10 ein und bestätigt das Profil. Nachricht "Profilbestaetigung" mit profilBestaetigt (Boolean) und bei Bestätigung skillBewertungen (JSON-Array [{name, level}]), die "Skill-Profil berechnen" übernimmt.</bpmn:documentation>
       <bpmn:incoming>Flow_022</bpmn:incoming>
       <bpmn:outgoing>Flow_018</bpmn:outgoing>
     </bpmn:receiveTask>
@@ -206,7 +207,7 @@ execution.setVariable("anzahlCvSkills", skills.elements().size());</camunda:scri
             <camunda:inputParameter name="payload">
               <camunda:script scriptFormat="JavaScript">JSON.stringify({
   berufserfahrungJahre: execution.getVariable("berufserfahrungJahre"),
-  skills: JSON.parse(execution.getVariable("skills"))
+  skills: JSON.parse(execution.getVariable("skillBewertungen"))
 });</camunda:script>
             </camunda:inputParameter>
             <camunda:inputParameter name="headers">

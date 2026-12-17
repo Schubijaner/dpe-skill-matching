@@ -119,9 +119,11 @@ Skill-Abfrage (Web-App, Nachricht "skillabfrage"): Kandidat gibt Skills ein
   → POST http://localhost:8085/resources/anfrage/<id>/skills → Engine-Nachricht "Skills" (Business Key)
 
 02 "Skills normalisieren"   POST http://host.docker.internal:8082/resources/skillprofile/normalisierung
-   "Skill-Profil zur Bestätigung senden" → Nachricht "skillprofil" im Kandidaten-Service
-   Web-App zeigt die Skills: Bestätigen / Ablehnen
-     → POST http://localhost:8085/resources/anfrage/<id>/profilbestaetigung → Engine-Nachricht "Profilbestaetigung"
+   "Skill-Profil zur Bewertung und Bestätigung senden" → Nachricht "skillprofil" im Kandidaten-Service
+   Web-App zeigt die Skills mit Regler 1–10 (Selbsteinschätzung): Bestätigen / Ablehnen
+     → POST http://localhost:8085/resources/anfrage/<id>/profilbestaetigung
+          {profilBestaetigt, skillBewertungen: [{name, level}]} → Engine-Nachricht "Profilbestaetigung"
+   "Bewertung und Bestätigung empfangen" setzt profilBestaetigt und skillBewertungen
    "Profil bestätigt?" Nein → Skill-Abfrage wie oben (bisherige Skills sind im Eingabefeld vorausgefüllt)
                        Ja   → "Skill-Profil berechnen"  POST .../skillprofile/berechnung
                             → "Skill-Profil speichern"  POST .../skillprofile → skillProfilId

@@ -67,7 +67,7 @@ execution.setVariable("anzahlLuecken", luecken.elements().size());</camunda:scri
       <bpmn:incoming>Flow_005</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sendTask id="ST_Empfehlungen" name="Empfehlungsanfrage senden" camunda:asyncBefore="true">
-      <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Empfehlungsanfrage asynchron in die JMS-Queue SkillMatcher_Empfehlungsanfrage_KIAnalysedienst (REST-Schnittstelle von ActiveMQ). Die Camel-Route liest die Queue, ruft den KI-Analysedienst auf und sendet die Antwort als Nachricht 'Lernempfehlungen' über /engine-rest/message an diese Prozessinstanz. Korrelation per processInstanceId, weil je Zielrolle eine Instanz mit demselben Business Key läuft.</bpmn:documentation>
+      <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Empfehlungsanfrage asynchron in die JMS-Queue SkillMatcher_Empfehlungsanfrage_KIAnalysedienst (REST-Schnittstelle von ActiveMQ). Die Camel-Route liest die Queue, ruft den KI-Analysedienst auf und sendet die Antwort als Nachricht 'Lernempfehlungen' über /engine-rest/message an diese Prozessinstanz. Korrelation per processInstanceId, weil die aufgerufene Instanz denselben Business Key hat wie der Karriereplanungsprozess.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -146,7 +146,7 @@ execution.setVariable("anzahlLuecken", luecken.elements().size());</camunda:scri
     <bpmn:sequenceFlow id="Flow_006" sourceRef="ST_Empfehlungen" targetRef="RT_Lernempfehlungen" />
     <bpmn:sequenceFlow id="Flow_007" sourceRef="ST_RoadmapSpeichern" targetRef="End_Erstellt" />
     <bpmn:textAnnotation id="TA_MI">
-      <bpmn:text>Je Zielrolle eine Instanz (Mehrfach-Aufrufaktivität im Karriereplanungsprozess). Call by Value: kandidatId, skillProfilId, zielrolle, berufserfahrungJahre</bpmn:text>
+      <bpmn:text>Eine Instanz für die ausgewählte Zielrolle (Aufrufaktivität im Karriereplanungsprozess). Call by Value: kandidatId, skillProfilId, zielrolle, berufserfahrungJahre</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:textAnnotation id="TA_Empfehlungen">
       <bpmn:text>Der KI-Analysedienst schlägt passend zu den Skill-Lücken, der Zielrolle und der Berufserfahrung priorisierte Roadmap-Schritte vor (Kurse, Zertifizierungen, Praxisprojekte).</bpmn:text>

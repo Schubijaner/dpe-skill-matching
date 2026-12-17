@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -87,7 +88,7 @@ public class AnfrageResource {
     }
 
     // Antwort auf die Nachricht "skillprofil": Der Kandidat bestätigt die Skills oder lehnt sie ab.
-    // Setzt die Empfangsaufgabe "Profilbestätigung empfangen" in 02 fort (Nachricht "Profilbestaetigung").
+    // Setzt die Empfangsaufgabe in 02 fort (Nachricht "Profilbestaetigung").
     // Bei Ablehnung fragt der Prozess die Skills anschließend beim Kandidaten ab.
     @POST
     @Path("/{kandidatId}/profilbestaetigung")
@@ -96,8 +97,19 @@ public class AnfrageResource {
         if (eingabe == null || eingabe.profilBestaetigt() == null) {
             throw new BadRequestException("profilBestaetigt fehlt");
         }
-        nachrichtAnProzess(kandidatId, "Profilbestaetigung",
-                Map.of("profilBestaetigt", Map.of("value", eingabe.profilBestaetigt(), "type", "Boolean")));
+        // Beginn KI-generiert (Claude, Anthropic): Selbsteinschätzung der Skills (1–10) mitsenden.
+        // Die Web-App reicht die Bewertungen nur als JSON-String an den Prozess weiter (Prozessvariable
+        // "skillBewertungen"). Geprüft werden sie im Skill-Profil-Service (Geschäftslogik, Vorlesung 07).
+        Map<String, Object> variablen = new HashMap<>();
+        variablen.put("profilBestaetigt", Map.of("value", eingabe.profilBestaetigt(), "type", "Boolean"));
+        if (eingabe.profilBestaetigt()) {
+            if (eingabe.skillBewertungen() == null) {
+                throw new BadRequestException("skillBewertungen fehlt");
+            }
+            variablen.put("skillBewertungen", Map.of("value", alsJson(eingabe.skillBewertungen()), "type", "String"));
+        }
+        nachrichtAnProzess(kandidatId, "Profilbestaetigung", variablen);
+        // Ende KI-generiert
         return Map.of("gesendet", "Profilbestaetigung");
     }
 
@@ -119,9 +131,11 @@ public class AnfrageResource {
         }
     }
 
-    private String alsJson(List<String> skills) {
+    // KI-generiert (Claude, Anthropic): Parameter von List<String> auf Object verallgemeinert,
+    // damit auch skillBewertungen serialisiert werden können
+    private String alsJson(Object wert) {
         try {
-            return objectMapper.writeValueAsString(skills);
+            return objectMapper.writeValueAsString(wert);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
@@ -130,6 +144,8 @@ public class AnfrageResource {
     public record SkillEingabe(List<String> skills) {
     }
 
-    public record Profilbestaetigung(Boolean profilBestaetigt) {
+    // Beginn KI-generiert (Claude, Anthropic): skillBewertungen [{name, level}], nur bei Bestätigung nötig
+    public record Profilbestaetigung(Boolean profilBestaetigt, List<Map<String, Object>> skillBewertungen) {
     }
+    // Ende KI-generiert
 }

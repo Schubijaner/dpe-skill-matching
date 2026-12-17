@@ -19,7 +19,7 @@ Roadmap 8083 (`/roadmaps`), Rollenkatalog 8084 (`/rollen`).
 | 01 | Kandidatendaten löschen | `DELETE /kandidaten/{kandidatId}` | – | – |
 | 01 | Entwicklungsrollen ermitteln | `GET /rollen?skillProfilId={id}` | – | JSON-Array → `entwicklungsrollen` |
 | 02 | Skills normalisieren | `POST /skillprofile/normalisierung` | `skills` (Array) | normalisiertes Array → `skills` (Schreibweisen vereinheitlicht, Duplikate entfernt) |
-| 02 | Skill-Profil berechnen | `POST /skillprofile/berechnung` | `{berufserfahrungJahre, skills}` | Profil `{berufserfahrungJahre, erfahrungsstufe, skills: [{name, kategorie}]}` → `skillProfil` |
+| 02 | Skill-Profil berechnen | `POST /skillprofile/berechnung` | `{berufserfahrungJahre, skills: [{name, level}]}` aus `skillBewertungen` (`level` 1–10, sonst 400) | Profil `{berufserfahrungJahre, erfahrungsstufe, skills: [{name, kategorie, level}]}` → `skillProfil` |
 | 02 | Skill-Profil speichern | `POST /skillprofile` | `skillProfil` + `kandidatId` | gespeichertes Profil mit `id` → `skillProfilId` |
 | (später 03/04) | Skill-Profil lesen | `GET /skillprofile/{id}` bzw. `GET /skillprofile?kandidatId=` | – | gespeichertes Profil bzw. Liste |
 | 04 | Skill-Lücken ermitteln | `POST /roadmaps/luecken` | `{skillProfilId, zielrolle}` | JSON-Array → `skillLuecken`, `anzahlLuecken` |
@@ -34,7 +34,7 @@ Die Sende-Aufgaben an den Pool „Kandidat“ legen die Nachricht im Kandidaten-
 | Prozess | Aufgabe | `typ` | Body |
 |---|---|---|---|
 | 02 | Skills beim Kandidaten abfragen | `skillabfrage` | – |
-| 02 | Skill-Profil zur Bestätigung senden | `skillprofil` | `skills` |
+| 02 | Skill-Profil zur Bewertung und Bestätigung senden | `skillprofil` | `skills` |
 | 01 | Stellenvorschläge übermitteln | `stellenvorschlaege` | `rollenvorschlaege` |
 | 01 | Endereignis „Kein Stellenvorschlag möglich“ (Nachrichten-Endereignis) | `stellenvorschlaege` | `rollenvorschlaege` (leere Liste `[]`) |
 | 01 | Entwicklungsrollen übermitteln | `entwicklungsrollen` | `entwicklungsrollen` |
@@ -42,17 +42,17 @@ Die Sende-Aufgaben an den Pool „Kandidat“ legen die Nachricht im Kandidaten-
 
 ## 2. Nachrichten an den Prozess (REST `POST /engine-rest/message`)
 
-Web-App bzw. Camel korrelieren über den **Business Key**. Im Roadmap-Prozess (04) laufen je Zielrolle mehrere
-Instanzen mit demselben Business Key. Dort wird deshalb über die `processInstanceId` korreliert.
+Web-App bzw. Camel korrelieren über den **Business Key**. Die Antworten von Camel (KI-Analysedienst) gehen
+dagegen per `processInstanceId` genau an die Instanz, die die Anfrage gesendet hat.
 
 | Nachricht | Gesendet von | Variablen |
 |---|---|---|
 | `SkillProfilerstellungAngefordert` (Start 01) | Web-App | `kandidatId` (Long), Business Key `kandidat-<kandidatId>` |
 | `Skills` | Web-App | `skills` (JSON-Array) |
-| `Profilbestaetigung` | Web-App | `profilBestaetigt` (Boolean) |
+| `Profilbestaetigung` | Web-App | `profilBestaetigt` (Boolean), bei Bestätigung `skillBewertungen` (JSON-Array `[{name, level}]`, `level` 1–10 = Selbsteinschätzung des Kandidaten) |
 | `Karriereziel` | Web-App | `karriereziel` (`BEWERBEN` / `WEITERENTWICKELN`), bei Bewerben `wunschbereich` |
 | `Zielstellenauswahl` | Web-App | `zielstelle` (JSON) |
-| `Zielrollenauswahl` | Web-App | `zielrollen` (JSON-Array, Elemente aus `entwicklungsrollen`) |
+| `Zielrollenauswahl` | Web-App | `zielrolle` (JSON, ein Element aus `entwicklungsrollen`) |
 | `RoadmapFreigabe` | Web-App | `roadmapsAkzeptiert` (Boolean) |
 | `Kontoloeschung` | Benutzerkontoverwaltung | – |
 | `Rollenvorschlaege` | Camel (Stellenmarkt) | `rollenvorschlaege` (JSON-Array) |

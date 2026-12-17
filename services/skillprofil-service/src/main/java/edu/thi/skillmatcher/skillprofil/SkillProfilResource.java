@@ -36,14 +36,20 @@ public class SkillProfilResource {
         return skillProfilService.normalisieren(skills);
     }
 
-    // Service-Aufgabe "Skill-Profil berechnen": {berufserfahrungJahre, skills} rein, Skill-Profil raus
+    // Service-Aufgabe "Skill-Profil berechnen": {berufserfahrungJahre, skills: [{name, level}]} rein, Skill-Profil raus.
+    // Wrapper um den SkillProfilService (Vorlesung 06): delegiert nur.
     @POST
     @Path("/berechnung")
     public SkillProfil berechnen(Berechnungsanfrage anfrage) {
         if (anfrage == null || anfrage.berufserfahrungJahre() == null || anfrage.skills() == null) {
             throw new BadRequestException("berufserfahrungJahre und skills sind Pflichtangaben");
         }
-        return skillProfilService.berechnen(anfrage);
+        // Die Prüfung der Level ist Geschäftslogik und liegt im Service. Hier wird nur der Fehler als 400 nach außen gegeben.
+        try {
+            return skillProfilService.berechnen(anfrage);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage());
+        }
     }
 
     // Service-Aufgabe "Skill-Profil speichern": berechnetes Profil + kandidatId rein, gespeichertes Profil mit id raus

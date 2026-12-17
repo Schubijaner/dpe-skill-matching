@@ -55,12 +55,13 @@ export async function skillsSenden(kandidatId, skills) {
   }))
 }
 
-// Antwort auf "skillprofil" → Engine-Nachricht "Profilbestaetigung"
-export async function profilBestaetigen(kandidatId, profilBestaetigt) {
+// Antwort auf "skillprofil" → Engine-Nachricht "Profilbestaetigung".
+// skillBewertungen: [{name, level}] mit level 1–10, nur bei Bestätigung nötig
+export async function profilBestaetigen(kandidatId, profilBestaetigt, skillBewertungen = []) {
   return pruefen(await fetch(`${BASIS}/${kandidatId}/profilbestaetigung`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ profilBestaetigt }),
+    body: JSON.stringify({ profilBestaetigt, skillBewertungen }),
   }))
 }
 

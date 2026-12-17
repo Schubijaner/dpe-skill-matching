@@ -42,14 +42,22 @@ public class SkillProfilService {
         return new ArrayList<>(eindeutig.values());
     }
 
-    // Berechnet das Skill-Profil aus den bestätigten Skills und der Berufserfahrung. Wird nicht gespeichert:
-    // Das macht der Prozess erst im nächsten Schritt ("Skill-Profil speichern").
+    // Selbsteinschätzung eines Skills: 1 = Grundkenntnisse … 10 = Expertenwissen
+    static final int MIN_LEVEL = 1;
+    static final int MAX_LEVEL = 10;
+
+    // Berechnet das Skill-Profil aus den bestätigten, selbst eingestuften Skills und der Berufserfahrung.
+    // Wird nicht gespeichert: Das macht der Prozess erst im nächsten Schritt ("Skill-Profil speichern").
     public SkillProfil berechnen(Berechnungsanfrage anfrage) {
         SkillProfil profil = new SkillProfil();
         profil.berufserfahrungJahre = anfrage.berufserfahrungJahre();
         profil.erfahrungsstufe = erfahrungsstufe(anfrage.berufserfahrungJahre());
-        for (String name : anfrage.skills()) {
-            profil.skills.add(new Skill(name, katalog.kategorie(name)));
+        for (Skill eingabe : anfrage.skills()) {
+            if (eingabe.level == null || eingabe.level < MIN_LEVEL || eingabe.level > MAX_LEVEL) {
+                throw new IllegalArgumentException("Level von " + eingabe.name + " muss zwischen "
+                        + MIN_LEVEL + " und " + MAX_LEVEL + " liegen");
+            }
+            profil.skills.add(new Skill(eingabe.name, katalog.kategorie(eingabe.name), eingabe.level));
         }
         return profil;
     }

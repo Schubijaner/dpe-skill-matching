@@ -12,11 +12,16 @@ public class Skill {
     public String name;
     public String kategorie;
 
+    // Selbsteinschätzung des Kandidaten, 1 (Grundkenntnisse) bis 10 (Expertenwissen).
+    // Bei Profilen von vor der Einführung der Bewertung leer (null).
+    public Integer level;
+
     public Skill() {
     }
 
-    public Skill(String name, String kategorie) {
+    public Skill(String name, String kategorie, Integer level) {
         this.name = name;
         this.kategorie = kategorie;
+        this.level = level;
     }
 }
