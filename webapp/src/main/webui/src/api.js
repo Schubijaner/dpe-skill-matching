@@ -30,10 +30,11 @@ async function pruefen(antwort) {
 
 // Formular abschicken: Kandidat anlegen, optional CV hochladen, Karriereplanungsprozess starten.
 // Ergebnis: {kandidatId, businessKey, cvHochgeladen}
-export async function profilAnfordern({ name, email, berufserfahrungJahre, cv }) {
+export async function profilAnfordern({ name, email, beruf, berufserfahrungJahre, cv }) {
   const formular = new FormData()
   formular.append('name', name)
   formular.append('email', email)
+  formular.append('beruf', beruf)
   formular.append('berufserfahrungJahre', String(berufserfahrungJahre))
   if (cv) formular.append('cv', cv)
   return pruefen(await fetch(BASIS, { method: 'POST', body: formular }))

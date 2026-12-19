@@ -12,6 +12,10 @@ public class Kandidat extends PanacheEntity {
 
     public String name;
     public String email;
+    // Beginn KI-generiert (Claude, Anthropic)
+    // Aktueller Beruf, z.B. "Softwareentwickler". Suchbegriff für die Jobsuche der Bundesagentur für Arbeit (03).
+    public String beruf;
+    // Ende KI-generiert
     public Integer berufserfahrungJahre;
 
     // Adresse, unter der der CV abgerufen werden kann (null = kein CV hochgeladen)

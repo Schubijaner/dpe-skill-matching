@@ -3,26 +3,31 @@
   <bpmn:collaboration id="Collaboration_RollenMatching">
     <bpmn:participant id="Pool_RollenMatching" name="Stellen-Matching" processRef="rollenMatchingProzess" />
     <bpmn:participant id="Pool_Stellenmarkt" name="Stellenmarkt-System" />
+    <bpmn:participant id="Pool_KI" name="KI-Analysedienst" />
     <bpmn:messageFlow id="MessageFlow_014" name="Matching-Anfrage" sourceRef="ST_MatchingAnfrage" targetRef="Pool_Stellenmarkt" />
     <bpmn:messageFlow id="MessageFlow_Rollenvorschlaege" name="Rollenvorschläge" sourceRef="Pool_Stellenmarkt" targetRef="ICE_Rollenvorschlaege" />
+    <bpmn:messageFlow id="MessageFlow_Rankinganfrage" name="Rankinganfrage" sourceRef="ST_Rankinganfrage" targetRef="Pool_KI" />
+    <bpmn:messageFlow id="MessageFlow_Stellenranking" name="Stellenranking" sourceRef="Pool_KI" targetRef="RT_Stellenranking" />
   </bpmn:collaboration>
   <bpmn:process id="rollenMatchingProzess" name="Stellen-Matching" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Verantwortlich: Vanessa. Integration (KI-generiert, Claude): integration/camel-integration, Paket stellenmatching (Routen matching-anfrage und rollenvorschlaege); Stellenmarkt-System: integration/camel-integration, Paket stellenmarkt.</bpmn:documentation>
+    <bpmn:documentation>Verantwortlich: Vanessa. Integration (KI-generiert, Claude): integration/camel-integration, Paket stellenmatching (Routen matching-anfrage und rollenvorschlaege); Stellenmarkt-System: integration/camel-integration, Paket stellenmarkt. Umbau auf die Jobsuche der Bundesagentur für Arbeit und KI-Ranking: KI-generiert (Claude, Anthropic).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_rollenMatchingProzess">
       <bpmn:lane id="Lane_Plattform" name="Skill-Matcher-Plattform">
         <bpmn:flowNodeRef>Start_RollenMatching</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>ST_MatchingAnfrage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ICE_Rollenvorschlaege</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GW_Passend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ST_Rankinganfrage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>RT_Stellenranking</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_Gefunden</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End_Keine</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>ICE_Rollenvorschlaege</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="Start_RollenMatching" name="Stellen-Matching gestartet">
       <bpmn:outgoing>Flow_003</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:sendTask id="ST_MatchingAnfrage" name="Matching-Anfrage senden" camunda:asyncBefore="true">
-      <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Matching-Anfrage asynchron in die JMS-Queue SkillMatcher_MatchingAnfrage_Stellenmarkt (REST-Schnittstelle von ActiveMQ). Das Stellenmarkt-System antwortet über die Queue Stellenmarkt_Rollenvorschlaege_SkillMatcher. Die Camel-Route liest sie und sendet die Nachricht 'Rollenvorschlaege' über /engine-rest/message an diese Prozessinstanz (Korrelation per processInstanceId).</bpmn:documentation>
+      <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Matching-Anfrage asynchron in die JMS-Queue SkillMatcher_MatchingAnfrage_Stellenmarkt (REST-Schnittstelle von ActiveMQ). Camel routet sie nach wunschbereich (Content-Based Router: IT als XML-Datei, sonst in die DB-Tabelle). Das Stellenmarkt-System sucht mit dem beruf des Kandidaten in der Jobsuche der Bundesagentur für Arbeit (Parameter was), gleicht die Treffer grob mit den Skills ab und antwortet über die Queue Stellenmarkt_Rollenvorschlaege_SkillMatcher. Die Camel-Route liest sie und sendet die Nachricht 'Rollenvorschlaege' über /engine-rest/message an diese Prozessinstanz (Korrelation per processInstanceId).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
@@ -39,7 +44,8 @@
   processInstanceId: execution.getProcessInstanceId(),
   kandidatId: execution.getVariable("kandidatId"),
   skillProfilId: execution.getVariable("skillProfilId"),
-  wunschbereich: execution.getVariable("wunschbereich")
+  wunschbereich: execution.getVariable("wunschbereich"),
+  beruf: execution.getVariable("beruf")
 });</camunda:script>
             </camunda:inputParameter>
           </camunda:inputOutput>
@@ -49,25 +55,6 @@
       <bpmn:incoming>Flow_003</bpmn:incoming>
       <bpmn:outgoing>Flow_MatchingAnfrageGesendet</bpmn:outgoing>
     </bpmn:sendTask>
-    <bpmn:exclusiveGateway id="GW_Passend" name="Passende Stellen gefunden?">
-      <bpmn:incoming>Flow_RollenvorschlaegeEmpfangen</bpmn:incoming>
-      <bpmn:outgoing>Flow_011</bpmn:outgoing>
-      <bpmn:outgoing>Flow_012</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:endEvent id="End_Gefunden" name="Passende Stellen gefunden">
-      <bpmn:incoming>Flow_011</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:endEvent id="End_Keine" name="Keine passenden Stellen gefunden">
-      <bpmn:incoming>Flow_012</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:sequenceFlow id="Flow_003" sourceRef="Start_RollenMatching" targetRef="ST_MatchingAnfrage" />
-    <bpmn:sequenceFlow id="Flow_011" name="Ja" sourceRef="GW_Passend" targetRef="End_Gefunden">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${passendeRollenGefunden}</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_012" name="Nein" sourceRef="GW_Passend" targetRef="End_Keine">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!passendeRollenGefunden}</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_MatchingAnfrageGesendet" sourceRef="ST_MatchingAnfrage" targetRef="ICE_Rollenvorschlaege" />
     <bpmn:intermediateCatchEvent id="ICE_Rollenvorschlaege" name="Rollenvorschläge empfangen">
       <bpmn:extensionElements>
         <camunda:executionListener event="end">
@@ -79,17 +66,73 @@ execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0
       <bpmn:outgoing>Flow_RollenvorschlaegeEmpfangen</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MED_Rollenvorschlaege" messageRef="Message_Rollenvorschlaege" />
     </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="GW_Passend" name="Passende Stellen gefunden?">
+      <bpmn:incoming>Flow_RollenvorschlaegeEmpfangen</bpmn:incoming>
+      <bpmn:outgoing>Flow_011</bpmn:outgoing>
+      <bpmn:outgoing>Flow_012</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="ST_Rankinganfrage" name="Rankinganfrage senden" camunda:asyncBefore="true">
+      <bpmn:documentation>Integrationsübergang (grün), Fall 3 (Rückantwort nötig): Die Sende-Aufgabe legt die Rankinganfrage asynchron in die JMS-Queue SkillMatcher_Rankinganfrage_KIAnalysedienst (REST-Schnittstelle von ActiveMQ). Camel ergänzt die Skills aus dem Skill-Profil-Service (Content Enricher), lässt die Stellen von OpenAI nach Passung zum Profil sortieren und begründen und sendet die Nachricht 'Stellenranking' mit der sortierten Liste rollenvorschlaege an diese Prozessinstanz (Korrelation per processInstanceId). Der KI-Analysedienst sortiert nur und entfernt keine Stellen. Ist das Ranking nicht möglich, sendet Camel die Liste unverändert zurück.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">http://host.docker.internal:8161/api/message/SkillMatcher_Rankinganfrage_KIAnalysedienst?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Authorization">Basic YWRtaW46YWRtaW4=</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="JavaScript">JSON.stringify({
+  processInstanceId: execution.getProcessInstanceId(),
+  skillProfilId: execution.getVariable("skillProfilId"),
+  beruf: execution.getVariable("beruf"),
+  berufserfahrungJahre: execution.getVariable("berufserfahrungJahre"),
+  rollenvorschlaege: JSON.parse(execution.getVariable("rollenvorschlaege").toString())
+});</camunda:script>
+            </camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_011</bpmn:incoming>
+      <bpmn:outgoing>Flow_RankinganfrageGesendet</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="RT_Stellenranking" name="Stellenranking empfangen" messageRef="Message_Stellenranking">
+      <bpmn:documentation>Nachricht 'Stellenranking' vom KI-Analysedienst (über Camel): Variable rollenvorschlaege = nach Passung sortiertes JSON-Array, je Stelle zusätzlich rang und begruendung.</bpmn:documentation>
+      <bpmn:incoming>Flow_RankinganfrageGesendet</bpmn:incoming>
+      <bpmn:outgoing>Flow_StellenrankingEmpfangen</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:endEvent id="End_Gefunden" name="Passende Stellen gefunden">
+      <bpmn:incoming>Flow_StellenrankingEmpfangen</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="End_Keine" name="Keine passenden Stellen gefunden">
+      <bpmn:incoming>Flow_012</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_003" sourceRef="Start_RollenMatching" targetRef="ST_MatchingAnfrage" />
+    <bpmn:sequenceFlow id="Flow_MatchingAnfrageGesendet" sourceRef="ST_MatchingAnfrage" targetRef="ICE_Rollenvorschlaege" />
     <bpmn:sequenceFlow id="Flow_RollenvorschlaegeEmpfangen" sourceRef="ICE_Rollenvorschlaege" targetRef="GW_Passend" />
+    <bpmn:sequenceFlow id="Flow_011" name="Ja" sourceRef="GW_Passend" targetRef="ST_Rankinganfrage">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${passendeRollenGefunden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_012" name="Nein" sourceRef="GW_Passend" targetRef="End_Keine">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!passendeRollenGefunden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_RankinganfrageGesendet" sourceRef="ST_Rankinganfrage" targetRef="RT_Stellenranking" />
+    <bpmn:sequenceFlow id="Flow_StellenrankingEmpfangen" sourceRef="RT_Stellenranking" targetRef="End_Gefunden" />
   </bpmn:process>
   <bpmn:message id="Message_Rollenvorschlaege" name="Rollenvorschlaege" />
+  <bpmn:message id="Message_Stellenranking" name="Stellenranking" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_RollenMatching">
       <bpmndi:BPMNShape id="Pool_RollenMatching_di" bpmnElement="Pool_RollenMatching" isHorizontal="true">
-        <dc:Bounds x="140" y="240" width="1070" height="400" />
+        <dc:Bounds x="140" y="240" width="1060" height="320" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Plattform_di" bpmnElement="Lane_Plattform" isHorizontal="true">
-        <dc:Bounds x="170" y="240" width="1040" height="400" />
+        <dc:Bounds x="170" y="240" width="1030" height="320" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_RollenMatching_di" bpmnElement="Start_RollenMatching">
         <dc:Bounds x="222" y="352" width="36" height="36" />
@@ -100,59 +143,77 @@ execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0
       <bpmndi:BPMNShape id="ST_MatchingAnfrage_di" bpmnElement="ST_MatchingAnfrage" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
         <dc:Bounds x="320" y="330" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="GW_Passend_di" bpmnElement="GW_Passend" isMarkerVisible="true">
-        <dc:Bounds x="955" y="345" width="50" height="50" />
+      <bpmndi:BPMNShape id="ICE_Rollenvorschlaege_di" bpmnElement="ICE_Rollenvorschlaege" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="502" y="352" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="937" y="300" width="86" height="40" />
+          <dc:Bounds x="477" y="395" width="86" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="End_Gefunden_di" bpmnElement="End_Gefunden">
-        <dc:Bounds x="1072" y="352" width="36" height="36" />
+      <bpmndi:BPMNShape id="GW_Passend_di" bpmnElement="GW_Passend" isMarkerVisible="true">
+        <dc:Bounds x="615" y="345" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1047" y="393" width="86" height="27" />
+          <dc:Bounds x="597" y="300" width="86" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ST_Rankinganfrage_di" bpmnElement="ST_Rankinganfrage" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="740" y="330" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RT_Stellenranking_di" bpmnElement="RT_Stellenranking" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
+        <dc:Bounds x="910" y="330" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Gefunden_di" bpmnElement="End_Gefunden">
+        <dc:Bounds x="1092" y="352" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1067" y="393" width="86" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_Keine_di" bpmnElement="End_Keine">
-        <dc:Bounds x="1072" y="472" width="36" height="36" />
+        <dc:Bounds x="702" y="472" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1047" y="513" width="86" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="ICE_Rollenvorschlaege_di" bpmnElement="ICE_Rollenvorschlaege" bioc:stroke="#43a047" bioc:fill="#c8e6c9" color:background-color="#c8e6c9" color:border-color="#43a047">
-        <dc:Bounds x="592" y="352" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="567" y="395" width="86" height="27" />
+          <dc:Bounds x="677" y="513" width="86" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_003_di" bpmnElement="Flow_003">
         <di:waypoint x="258" y="370" />
         <di:waypoint x="320" y="370" />
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MatchingAnfrageGesendet_di" bpmnElement="Flow_MatchingAnfrageGesendet">
+        <di:waypoint x="420" y="370" />
+        <di:waypoint x="502" y="370" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RollenvorschlaegeEmpfangen_di" bpmnElement="Flow_RollenvorschlaegeEmpfangen">
+        <di:waypoint x="538" y="370" />
+        <di:waypoint x="615" y="370" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_011_di" bpmnElement="Flow_011">
-        <di:waypoint x="1005" y="370" />
-        <di:waypoint x="1072" y="370" />
+        <di:waypoint x="665" y="370" />
+        <di:waypoint x="740" y="370" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1017" y="350" width="12" height="14" />
+          <dc:Bounds x="677" y="350" width="12" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_012_di" bpmnElement="Flow_012">
-        <di:waypoint x="980" y="395" />
-        <di:waypoint x="980" y="490" />
-        <di:waypoint x="1072" y="490" />
+        <di:waypoint x="640" y="395" />
+        <di:waypoint x="640" y="490" />
+        <di:waypoint x="702" y="490" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="988" y="399" width="23" height="14" />
+          <dc:Bounds x="648" y="399" width="23" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_MatchingAnfrageGesendet_di" bpmnElement="Flow_MatchingAnfrageGesendet">
-        <di:waypoint x="420" y="370" />
-        <di:waypoint x="592" y="370" />
+      <bpmndi:BPMNEdge id="Flow_RankinganfrageGesendet_di" bpmnElement="Flow_RankinganfrageGesendet">
+        <di:waypoint x="840" y="370" />
+        <di:waypoint x="910" y="370" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_RollenvorschlaegeEmpfangen_di" bpmnElement="Flow_RollenvorschlaegeEmpfangen">
-        <di:waypoint x="628" y="370" />
-        <di:waypoint x="955" y="370" />
+      <bpmndi:BPMNEdge id="Flow_StellenrankingEmpfangen_di" bpmnElement="Flow_StellenrankingEmpfangen">
+        <di:waypoint x="1010" y="370" />
+        <di:waypoint x="1092" y="370" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="Pool_Stellenmarkt_di" bpmnElement="Pool_Stellenmarkt" isHorizontal="true">
         <dc:Bounds x="300" y="120" width="400" height="60" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_KI_di" bpmnElement="Pool_KI" isHorizontal="true">
+        <dc:Bounds x="720" y="640" width="400" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="MessageFlow_014_di" bpmnElement="MessageFlow_014">
         <di:waypoint x="370" y="330" />
@@ -162,10 +223,24 @@ execution.setVariable("passendeRollenGefunden", stellen.elements().size() &gt; 0
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MessageFlow_Rollenvorschlaege_di" bpmnElement="MessageFlow_Rollenvorschlaege">
-        <di:waypoint x="610" y="180" />
-        <di:waypoint x="610" y="352" />
+        <di:waypoint x="520" y="180" />
+        <di:waypoint x="520" y="352" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="618" y="192" width="86" height="14" />
+          <dc:Bounds x="528" y="192" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_Rankinganfrage_di" bpmnElement="MessageFlow_Rankinganfrage">
+        <di:waypoint x="790" y="410" />
+        <di:waypoint x="790" y="640" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="798" y="610" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_Stellenranking_di" bpmnElement="MessageFlow_Stellenranking">
+        <di:waypoint x="960" y="640" />
+        <di:waypoint x="960" y="410" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="968" y="610" width="72" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>

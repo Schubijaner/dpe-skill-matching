@@ -9,6 +9,7 @@ import { profilAnfordern } from '../api.js'
 export default function ProfilFormular({ onGestartet, onOeffnen }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [beruf, setBeruf] = useState('')
   const [erfahrung, setErfahrung] = useState('')
   const [cv, setCv] = useState(null)
   const [ziehen, setZiehen] = useState(false)
@@ -32,7 +33,7 @@ export default function ProfilFormular({ onGestartet, onOeffnen }) {
     setSendet(true)
     setFehler(null)
     try {
-      const ergebnis = await profilAnfordern({ name, email, berufserfahrungJahre: Number(erfahrung), cv })
+      const ergebnis = await profilAnfordern({ name, email, beruf: beruf.trim(), berufserfahrungJahre: Number(erfahrung), cv })
       onGestartet(ergebnis, name)
     } catch (e) {
       setFehler(e.message)
@@ -63,13 +64,19 @@ export default function ProfilFormular({ onGestartet, onOeffnen }) {
           </label>
         </div>
 
-        <label className="feld feld-schmal">
-          <span className="feld-label">Berufserfahrung</span>
-          <span className="eingabe-mit-einheit">
-            <input type="number" min="0" max="60" value={erfahrung} onChange={(e) => setErfahrung(e.target.value)} placeholder="0" required />
-            <span className="einheit">Jahre</span>
-          </span>
-        </label>
+        <div className="feld-raster">
+          <label className="feld">
+            <span className="feld-label">Beruf</span>
+            <input value={beruf} onChange={(e) => setBeruf(e.target.value)} placeholder="z.B. Softwareentwickler" maxLength={100} required />
+          </label>
+          <label className="feld feld-schmal">
+            <span className="feld-label">Berufserfahrung</span>
+            <span className="eingabe-mit-einheit">
+              <input type="number" min="0" max="60" value={erfahrung} onChange={(e) => setErfahrung(e.target.value)} placeholder="0" required />
+              <span className="einheit">Jahre</span>
+            </span>
+          </label>
+        </div>
 
         <div className="feld">
           <span className="feld-label">Lebenslauf <span className="optional">optional</span></span>

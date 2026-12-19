@@ -43,9 +43,18 @@ public class AnfrageResource {
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Map<String, Object> skillProfilAnfordern(@RestForm String name,
                                                     @RestForm String email,
+                                                    // Beginn KI-generiert (Claude, Anthropic)
+                                                    @RestForm String beruf,
+                                                    // Ende KI-generiert
                                                     @RestForm Integer berufserfahrungJahre,
                                                     @RestForm FileUpload cv) throws IOException {
-        Kandidat kandidat = kandidatenService.anlegen(new Kandidat(null, name, email, berufserfahrungJahre));
+        // Beginn KI-generiert (Claude, Anthropic): beruf ergänzt
+        if (beruf == null || beruf.isBlank()) {
+            throw new BadRequestException("Bitte einen Beruf angeben");
+        }
+        Kandidat kandidat = kandidatenService.anlegen(
+                new Kandidat(null, name, email, beruf.trim(), berufserfahrungJahre));
+        // Ende KI-generiert
 
         boolean cvVorhanden = cv != null && cv.size() > 0;
         if (cvVorhanden) {
